@@ -1,0 +1,10 @@
+
+streamlit
+tensorflow
+numpy
+pillow
+pandas
+scikit-learn
+matplotlib
+reportlab
+huggingface_hub
