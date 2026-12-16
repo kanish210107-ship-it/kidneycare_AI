@@ -9,6 +9,7 @@ import pandas as pd
 import streamlit as st
 import tensorflow as tf
 import plotly.graph_objects as go
+import matplotlib.pyplot as plt
 
 from PIL import Image
 from huggingface_hub import hf_hub_download
@@ -37,153 +38,114 @@ st.set_page_config(
 
 
 # =====================================================
-# 2. READABLE TEXT CSS
+# 2. LIGHT PROFESSIONAL THEME
 # =====================================================
 
 st.markdown("""
 <style>
 
-/* Keep existing application backgrounds */
+/* Main background */
 .stApp {
-    color: #24364B;
+    background-color: #F5F8FC !important;
+    color: #26374A !important;
 }
 
 .main .block-container {
     max-width: 1250px;
-    padding: 2rem 2rem 4rem 2rem;
+    padding: 2rem;
 }
 
 /* Headings */
 h1, h2, h3, h4, h5 {
-    color: #153B5B !important;
+    color: #173B5B !important;
     font-weight: 700 !important;
 }
 
-/* Normal content */
-.stMarkdown p,
-.stMarkdown li {
+/* Text */
+p, li, label {
     color: #34495E !important;
     font-size: 15px;
 }
 
-/* Labels */
-.stTextInput label,
-.stTextArea label,
-.stNumberInput label,
-.stSelectbox label,
-.stDateInput label,
-.stTimeInput label,
-.stRadio label,
-.stCheckbox label {
-    color: #34495E !important;
-    font-size: 15px !important;
-    font-weight: 600 !important;
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background-color: #EAF1F8 !important;
+    border-right: 1px solid #D5E0EB;
 }
 
-/* Text input: clear text on existing dark background */
-.stTextInput input {
-    color: #FFFFFF !important;
-    -webkit-text-fill-color: #FFFFFF !important;
-    font-size: 16px !important;
-    font-weight: 600 !important;
-    caret-color: #FFFFFF !important;
+[data-testid="stSidebar"] * {
+    color: #173B5B !important;
 }
 
-/* Text area */
+/* Input fields */
+.stTextInput input,
+.stNumberInput input,
+.stDateInput input,
+.stTimeInput input,
 .stTextArea textarea {
-    color: #FFFFFF !important;
-    -webkit-text-fill-color: #FFFFFF !important;
-    font-size: 15px !important;
+    background-color: #FFFFFF !important;
+    color: #24364B !important;
+    -webkit-text-fill-color: #24364B !important;
+    border: 1px solid #B9CADB !important;
+    border-radius: 9px !important;
+    font-size: 16px !important;
     font-weight: 500 !important;
 }
 
-/* Number input: light input background */
-.stNumberInput input {
-    color: #1E293B !important;
-    -webkit-text-fill-color: #1E293B !important;
-    font-size: 16px !important;
-    font-weight: 600 !important;
+/* Placeholder */
+.stTextInput input::placeholder,
+.stTextArea textarea::placeholder {
+    color: #8493A5 !important;
+    opacity: 1 !important;
 }
 
-/* Date and time inputs */
-.stDateInput input,
-.stTimeInput input {
-    color: #1E293B !important;
-    -webkit-text-fill-color: #1E293B !important;
-    font-size: 15px !important;
-    font-weight: 600 !important;
+/* Dropdown */
+.stSelectbox div[data-baseweb="select"] > div,
+.stMultiSelect div[data-baseweb="select"] > div {
+    background-color: #FFFFFF !important;
+    color: #24364B !important;
+    border: 1px solid #B9CADB !important;
+    border-radius: 9px !important;
 }
 
-/* Dropdown selected value */
-.stSelectbox div[data-baseweb="select"] > div {
-    color: #FFFFFF !important;
-    font-size: 15px !important;
-    font-weight: 600 !important;
-}
-
-/* Dropdown selected text */
-.stSelectbox div[data-baseweb="select"] span {
-    color: #FFFFFF !important;
+.stSelectbox div[data-baseweb="select"] *,
+.stMultiSelect div[data-baseweb="select"] * {
+    color: #24364B !important;
 }
 
 /* Dropdown options */
-[data-baseweb="popover"] {
-    background-color: #FFFFFF !important;
-}
-
+[data-baseweb="popover"],
 [data-baseweb="menu"] {
     background-color: #FFFFFF !important;
 }
 
 [data-baseweb="menu"] * {
-    color: #1E293B !important;
+    color: #24364B !important;
 }
 
-/* Input placeholders */
-.stTextInput input::placeholder,
-.stTextArea textarea::placeholder {
-    color: #D5DCE5 !important;
-    opacity: 1 !important;
-}
-
-/* Buttons */
-.stButton > button,
-.stFormSubmitButton > button,
-.stDownloadButton > button {
-    color: #FFFFFF !important;
-    font-size: 15px !important;
-    font-weight: 600 !important;
-}
-
-/* Button text */
-.stButton > button *,
-.stFormSubmitButton > button *,
-.stDownloadButton > button * {
-    color: #FFFFFF !important;
-}
-
-/* Sidebar */
-[data-testid="stSidebar"] {
-    border-right: 1px solid #DCE5EF;
-}
-
-[data-testid="stSidebar"] * {
-    font-size: 15px;
+/* Radio and checkbox */
+.stRadio label,
+.stCheckbox label {
+    color: #34495E !important;
 }
 
 /* Forms */
 div[data-testid="stForm"] {
-    border-radius: 14px;
-    padding: 22px;
+    background-color: #FFFFFF !important;
+    border: 1px solid #DCE5EF !important;
+    border-radius: 14px !important;
+    padding: 24px !important;
+    box-shadow: 0 3px 12px rgba(20, 50, 80, 0.05);
 }
 
 /* Cards */
 .info-card {
-    background: #FFFFFF;
+    background-color: #FFFFFF !important;
     border: 1px solid #DCE5EF;
     border-radius: 14px;
     padding: 22px;
     margin-bottom: 15px;
+    box-shadow: 0 3px 12px rgba(20, 50, 80, 0.04);
 }
 
 .info-card h3 {
@@ -191,42 +153,77 @@ div[data-testid="stForm"] {
 }
 
 .info-card p {
-    color: #34495E !important;
+    color: #526579 !important;
 }
 
 /* Hero */
 .hero {
-    background: linear-gradient(120deg, #153B5B, #087F83);
+    background: linear-gradient(120deg, #DDEBF7, #DDF3F0);
     padding: 35px 20px;
     border-radius: 18px;
     text-align: center;
     margin-bottom: 28px;
+    border: 1px solid #D1E3EC;
 }
 
 .hero h1,
 .hero h2,
 .hero p {
+    color: #173B5B !important;
+}
+
+/* Buttons */
+.stButton > button,
+.stFormSubmitButton > button,
+.stDownloadButton > button {
+    background-color: #087F83 !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 9px !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    min-height: 42px;
+}
+
+.stButton > button *,
+.stFormSubmitButton > button *,
+.stDownloadButton > button * {
     color: #FFFFFF !important;
 }
 
 /* Metrics */
+[data-testid="stMetric"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #DCE5EF !important;
+    border-radius: 13px !important;
+    padding: 16px !important;
+}
+
 [data-testid="stMetricLabel"] {
-    color: #34495E !important;
+    color: #526579 !important;
 }
 
 [data-testid="stMetricValue"] {
     color: #087F83 !important;
 }
 
+/* File uploader */
+[data-testid="stFileUploader"] {
+    background-color: #FFFFFF !important;
+    border: 1px dashed #9CB6CC !important;
+    border-radius: 12px;
+    padding: 15px;
+}
+
 /* Footer */
 .footer {
     text-align: center;
-    color: #64748B;
+    color: #64748B !important;
     padding: 25px;
     font-size: 13px;
 }
 
-/* Mobile */
+/* Responsive */
 @media (max-width: 768px) {
     .main .block-container {
         padding: 1rem;
@@ -280,6 +277,7 @@ DEFAULTS = {
     "results": None,
     "final_prediction": None,
     "scan_history": [],
+    "scan_image": None,
     "appointments": [],
     "chat_history": [],
     "diet_notes": [],
@@ -330,7 +328,6 @@ model_error = None
 
 try:
     models = load_models()
-
 except Exception as error:
     model_error = str(error)
 
@@ -407,9 +404,7 @@ def require_patient():
 
 def hospital_search_url(location, specialty):
 
-    query = quote(
-        specialty + " near " + location
-    )
+    query = quote(specialty + " near " + location)
 
     return (
         "https://www.google.com/maps/search/?api=1&query="
@@ -418,7 +413,62 @@ def hospital_search_url(location, specialty):
 
 
 # =====================================================
-# 7. SIDEBAR
+# 7. GRAD-CAM
+# =====================================================
+
+def generate_gradcam(model, image):
+
+    last_conv = None
+
+    for layer in reversed(model.layers):
+
+        if isinstance(layer, tf.keras.layers.Conv2D):
+            last_conv = layer
+            break
+
+    if last_conv is None:
+        raise ValueError("No compatible convolutional layer found.")
+
+    grad_model = tf.keras.Model(
+        inputs=model.inputs,
+        outputs=[last_conv.output, model.output]
+    )
+
+    with tf.GradientTape() as tape:
+
+        conv_output, predictions = grad_model(
+            image,
+            training=False
+        )
+
+        class_index = tf.argmax(predictions[0])
+        class_score = predictions[:, class_index]
+
+    gradients = tape.gradient(class_score, conv_output)
+
+    if gradients is None:
+        raise ValueError("Unable to calculate Grad-CAM gradients.")
+
+    weights = tf.reduce_mean(
+        gradients,
+        axis=(0, 1, 2)
+    )
+
+    conv_output = conv_output[0]
+
+    heatmap = tf.reduce_sum(
+        conv_output * weights,
+        axis=-1
+    )
+
+    heatmap = tf.maximum(heatmap, 0)
+    heatmap = heatmap / (tf.reduce_max(heatmap) + 1e-8)
+
+    return heatmap.numpy()
+
+
+# =====================================================
+# 8. SIDEBAR
 # =====================================================
 
 st.sidebar.markdown(
@@ -448,15 +498,13 @@ else:
 
 if st.session_state.registered:
     st.sidebar.markdown("### 👤 Patient Account")
-    st.sidebar.write(
-        st.session_state.patient.get("Name", "Patient")
-    )
+    st.sidebar.write(st.session_state.patient.get("Name", "Patient"))
 
 show_header()
 
 
 # =====================================================
-# 8. DASHBOARD
+# 9. DASHBOARD
 # =====================================================
 
 if page == "Dashboard":
@@ -487,23 +535,11 @@ if page == "Dashboard":
 
         c1, c2, c3 = st.columns(3)
 
-        c1.metric(
-            "Patient Age",
-            st.session_state.patient["Age"]
-        )
-
-        c2.metric(
-            "Scan Records",
-            len(st.session_state.scan_history)
-        )
-
-        c3.metric(
-            "Appointments",
-            len(st.session_state.appointments)
-        )
+        c1.metric("Patient Age", st.session_state.patient["Age"])
+        c2.metric("Scan Records", len(st.session_state.scan_history))
+        c3.metric("Appointments", len(st.session_state.appointments))
 
     else:
-
         st.info("Create your patient profile to get started.")
 
     st.subheader("Available Features")
@@ -537,7 +573,7 @@ if page == "Dashboard":
 
 
 # =====================================================
-# 9. PATIENT PROFILE
+# 10. PATIENT PROFILE
 # =====================================================
 
 elif page == "Patient Profile":
@@ -570,18 +606,12 @@ elif page == "Patient Profile":
         with col2:
 
             location = st.text_input(
-                "City / Area / PIN Code"
+                "City / Area / PIN Code",
+                value=st.session_state.patient.get("Location", "")
             )
 
-            diabetes = st.selectbox(
-                "Diabetes",
-                ["No", "Yes"]
-            )
-
-            bp = st.selectbox(
-                "Blood Pressure",
-                ["No", "Yes"]
-            )
+            diabetes = st.selectbox("Diabetes", ["No", "Yes"])
+            bp = st.selectbox("Blood Pressure", ["No", "Yes"])
 
             kidney_history = st.selectbox(
                 "Previous Kidney Disease",
@@ -621,7 +651,6 @@ elif page == "Patient Profile":
             }
 
             st.session_state.registered = True
-
             st.success("Patient profile saved successfully!")
 
     if st.session_state.registered:
@@ -644,7 +673,7 @@ elif page == "Patient Profile":
 
 
 # =====================================================
-# 10. KIDNEY SCAN AI
+# 11. KIDNEY SCAN AI
 # =====================================================
 
 elif page == "Kidney Scan AI":
@@ -670,6 +699,8 @@ elif page == "Kidney Scan AI":
 
             image = Image.open(uploaded).convert("RGB")
 
+            st.session_state.scan_image = image
+
             st.image(
                 image,
                 caption="Uploaded Kidney CT Image",
@@ -683,16 +714,13 @@ elif page == "Kidney Scan AI":
                     with st.spinner("Analyzing image..."):
 
                         results = get_predictions(image)
-
                         final_class = majority_prediction(results)
 
                     st.session_state.results = results
                     st.session_state.final_prediction = final_class
 
                     st.session_state.scan_history.append({
-                        "Date": datetime.now().strftime(
-                            "%d-%m-%Y %H:%M"
-                        ),
+                        "Date": datetime.now().strftime("%d-%m-%Y %H:%M"),
                         "Image": uploaded.name,
                         "Prediction": final_class
                     })
@@ -717,8 +745,7 @@ elif page == "Kidney Scan AI":
                         score = float(result[index] * 100)
 
                         st.write(
-                            f"Model {i + 1}: "
-                            f"**{CLASS_NAMES[index]}**"
+                            f"Model {i + 1}: **{CLASS_NAMES[index]}**"
                         )
 
                         st.progress(
@@ -742,7 +769,6 @@ elif page == "Kidney Scan AI":
         if st.session_state.results is not None:
 
             st.divider()
-
             st.subheader("Model Comparison")
 
             comparison = []
@@ -770,9 +796,52 @@ elif page == "Kidney Scan AI":
                 + str(st.session_state.final_prediction)
             )
 
+            st.divider()
+            st.subheader("🔥 Grad-CAM AI Heatmap")
+
+            model_choice = st.selectbox(
+                "Choose model",
+                ["Model 1", "Model 2", "Model 3"]
+            )
+
+            if st.button("Generate Grad-CAM"):
+
+                try:
+
+                    model_index = int(model_choice.split()[-1]) - 1
+
+                    heatmap = generate_gradcam(
+                        models[model_index],
+                        preprocess_image(st.session_state.scan_image)
+                    )
+
+                    heatmap_image = Image.fromarray(
+                        np.uint8(heatmap * 255)
+                    ).resize(st.session_state.scan_image.size)
+
+                    fig, ax = plt.subplots(figsize=(7, 6))
+
+                    ax.imshow(st.session_state.scan_image)
+                    ax.imshow(
+                        np.asarray(heatmap_image),
+                        cmap="jet",
+                        alpha=0.4
+                    )
+
+                    ax.axis("off")
+                    ax.set_title("Grad-CAM Visualization")
+
+                    st.pyplot(fig)
+                    plt.close(fig)
+
+                except Exception as error:
+
+                    st.error("Grad-CAM is not supported by this model.")
+                    st.caption(str(error))
+
 
 # =====================================================
-# 11. AI HEALTH ASSISTANT
+# 12. AI HEALTH ASSISTANT
 # =====================================================
 
 elif page == "AI Health Assistant":
@@ -803,17 +872,17 @@ elif page == "AI Health Assistant":
                 )
 
             return (
-                "Kidney stone management depends on its size, "
-                "location, obstruction and symptoms. Consult a urologist."
+                "Kidney stone management depends on size, location, "
+                "obstruction and symptoms. Consult a urologist."
             )
 
         if any(word in q for word in ["tumor", "cancer", "கட்டி"]):
 
             if language == "Tamil":
                 return (
-                    "சிறுநீரக கட்டிக்கு radiologist மற்றும் "
-                    "specialist மதிப்பீடு அவசியம். Scan classification "
-                    "மட்டும் சிகிச்சையை தீர்மானிக்காது."
+                    "சிறுநீரக கட்டிக்கு radiologist மற்றும் specialist "
+                    "மதிப்பீடு அவசியம். Scan மட்டும் சிகிச்சையை "
+                    "தீர்மானிக்காது."
                 )
 
             return (
@@ -878,7 +947,6 @@ elif page == "AI Health Assistant":
                 )
 
             except Exception:
-
                 st.caption("Voice playback is unavailable.")
 
     st.subheader("Conversation History")
@@ -889,13 +957,13 @@ elif page == "AI Health Assistant":
         st.info(item["Answer"])
 
     st.caption(
-        "This is a rule-based educational assistant with voice playback, "
-        "not a connected generative medical AI or voice-input service."
+        "Educational rule-based assistant with voice playback. "
+        "It is not a connected generative medical AI service."
     )
 
 
 # =====================================================
-# 12. EDUCATION STUDIO
+# 13. EDUCATION STUDIO
 # =====================================================
 
 elif page == "Education Studio":
@@ -942,14 +1010,13 @@ elif page == "Education Studio":
             xaxis_visible=False,
             yaxis_visible=False,
             zaxis_visible=False,
-            aspectmode="data"
-        )
+            aspectmode="data",
+            bgcolor="#F5F8FC"
+        ),
+        paper_bgcolor="#F5F8FC"
     )
 
-    st.plotly_chart(
-        fig,
-        use_container_width=True
-    )
+    st.plotly_chart(fig, use_container_width=True)
 
     topic = st.selectbox(
         "Kidney Education Topics",
@@ -970,7 +1037,7 @@ elif page == "Education Studio":
             "Kidney stones form when minerals and salts crystallize in urine.",
 
         "Kidney Cyst":
-            "A kidney cyst is a fluid-filled sac that requires appropriate assessment.",
+            "A kidney cyst is a fluid-filled sac requiring appropriate assessment.",
 
         "Kidney Tumor":
             "A kidney tumor is an abnormal growth requiring medical evaluation.",
@@ -982,12 +1049,12 @@ elif page == "Education Studio":
     st.info(education[topic])
 
     st.caption(
-        "This is an educational schematic, not a patient-specific 3D scan."
+        "Educational schematic, not a patient-specific 3D reconstruction."
     )
 
 
 # =====================================================
-# 13. DIET & NUTRITION
+# 14. DIET & NUTRITION
 # =====================================================
 
 elif page == "Diet & Nutrition":
@@ -995,8 +1062,8 @@ elif page == "Diet & Nutrition":
     st.title("🥗 Diet & Nutrition Studio")
 
     st.info(
-        "Dietary requirements depend on kidney function, "
-        "blood tests, medication and individual health conditions."
+        "Dietary requirements depend on kidney function, blood tests, "
+        "medication and individual health conditions."
     )
 
     col1, col2 = st.columns(2)
@@ -1047,7 +1114,7 @@ elif page == "Diet & Nutrition":
 
 
 # =====================================================
-# 14. PATIENT HISTORY
+# 15. PATIENT HISTORY
 # =====================================================
 
 elif page == "Patient History":
@@ -1058,10 +1125,7 @@ elif page == "Patient History":
         st.stop()
 
     st.subheader("Patient Information")
-
-    st.write(
-        st.session_state.patient["Name"]
-    )
+    st.write(st.session_state.patient["Name"])
 
     if st.session_state.scan_history:
 
@@ -1077,27 +1141,15 @@ elif page == "Patient History":
             hide_index=True
         )
 
-        if len(history_df) >= 2:
-
-            st.subheader("Latest Scan Comparison")
-
-            st.dataframe(
-                history_df.tail(2),
-                use_container_width=True,
-                hide_index=True
-            )
-
     else:
 
         st.info("No scan history available.")
 
-    st.caption(
-        "Records are session-based in this prototype."
-    )
+    st.caption("Records are session-based in this prototype.")
 
 
 # =====================================================
-# 15. HOSPITAL DIRECTORY
+# 16. HOSPITAL DIRECTORY
 # =====================================================
 
 elif page == "Hospital Directory":
@@ -1129,22 +1181,16 @@ elif page == "Hospital Directory":
 
         if location.strip():
 
-            url = hospital_search_url(
-                location,
-                specialty
-            )
+            url = hospital_search_url(location, specialty)
 
-            st.success(
-                "Search prepared for " + location
-            )
+            st.success("Search prepared for " + location)
 
             st.markdown(
                 f"[📍 View Nearby Hospitals on Google Maps]({url})"
             )
 
             st.info(
-                "Check hospital services, availability and contact details "
-                "before visiting."
+                "Check hospital services, availability and contact details."
             )
 
         else:
@@ -1158,7 +1204,7 @@ elif page == "Hospital Directory":
 
 
 # =====================================================
-# 16. APPOINTMENTS
+# 17. MY APPOINTMENTS
 # =====================================================
 
 elif page == "My Appointments":
@@ -1180,10 +1226,8 @@ elif page == "My Appointments":
         )
 
         hospital = st.text_input("Hospital Name")
-
         appointment_date = st.date_input("Appointment Date")
         appointment_time = st.time_input("Appointment Time")
-
         reason = st.text_area("Reason for Appointment")
 
         save = st.form_submit_button("Save Appointment")
@@ -1210,7 +1254,7 @@ elif page == "My Appointments":
 
 
 # =====================================================
-# 17. ABOUT
+# 18. ABOUT
 # =====================================================
 
 elif page == "About":
@@ -1252,7 +1296,7 @@ elif page == "About":
 
 
 # =====================================================
-# 18. MEDICAL REPORTS
+# 19. MEDICAL REPORTS
 # =====================================================
 
 elif page == "Medical Reports":
@@ -1340,17 +1384,13 @@ elif page == "Medical Reports":
                     str(value) if value else "-"
                 ])
 
-            table = Table(
-                data,
-                colWidths=[150, 350]
-            )
+            table = Table(data, colWidths=[150, 350])
 
             table.setStyle(
                 TableStyle([
                     ("BACKGROUND", (0, 0), (-1, 0),
                      colors.HexColor("#153B5B")),
-                    ("TEXTCOLOR", (0, 0), (-1, 0),
-                     colors.white),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                     ("GRID", (0, 0), (-1, -1), 0.5,
                      colors.HexColor("#DCE5EF")),
                     ("PADDING", (0, 0), (-1, -1), 7),
@@ -1384,7 +1424,6 @@ elif page == "Medical Reports":
             )
 
             pdf.build(story)
-
             buffer.seek(0)
 
             st.download_button(
@@ -1396,7 +1435,7 @@ elif page == "Medical Reports":
 
 
 # =====================================================
-# 19. PREVIOUS / NEXT NAVIGATION
+# 20. PREVIOUS / NEXT NAVIGATION
 # =====================================================
 
 current_index = PAGES.index(st.session_state.page)
@@ -1445,7 +1484,7 @@ with nav3:
 
 
 # =====================================================
-# 20. FOOTER
+# 21. FOOTER
 # =====================================================
 
 st.markdown("""
