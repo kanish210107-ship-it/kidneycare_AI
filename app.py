@@ -38,13 +38,12 @@ st.set_page_config(
 
 
 # =====================================================
-# 2. LIGHT PROFESSIONAL THEME
+# 2. LIGHT PROFESSIONAL COLOUR THEME
 # =====================================================
 
 st.markdown("""
 <style>
 
-/* Main background */
 .stApp {
     background-color: #F5F8FC !important;
     color: #26374A !important;
@@ -61,7 +60,7 @@ h1, h2, h3, h4, h5 {
     font-weight: 700 !important;
 }
 
-/* Text */
+/* Normal text */
 p, li, label {
     color: #34495E !important;
     font-size: 15px;
@@ -77,19 +76,18 @@ p, li, label {
     color: #173B5B !important;
 }
 
-/* Input fields */
+/* Text inputs */
 .stTextInput input,
+.stTextArea textarea,
 .stNumberInput input,
 .stDateInput input,
-.stTimeInput input,
-.stTextArea textarea {
+.stTimeInput input {
     background-color: #FFFFFF !important;
-    color: #24364B !important;
-    -webkit-text-fill-color: #24364B !important;
-    border: 1px solid #B9CADB !important;
+    color: #26374A !important;
+    -webkit-text-fill-color: #26374A !important;
+    border: 1px solid #C5D3E0 !important;
     border-radius: 9px !important;
     font-size: 16px !important;
-    font-weight: 500 !important;
 }
 
 /* Placeholder */
@@ -103,14 +101,13 @@ p, li, label {
 .stSelectbox div[data-baseweb="select"] > div,
 .stMultiSelect div[data-baseweb="select"] > div {
     background-color: #FFFFFF !important;
-    color: #24364B !important;
-    border: 1px solid #B9CADB !important;
-    border-radius: 9px !important;
+    color: #26374A !important;
+    border: 1px solid #C5D3E0 !important;
 }
 
 .stSelectbox div[data-baseweb="select"] *,
 .stMultiSelect div[data-baseweb="select"] * {
-    color: #24364B !important;
+    color: #26374A !important;
 }
 
 /* Dropdown options */
@@ -120,13 +117,7 @@ p, li, label {
 }
 
 [data-baseweb="menu"] * {
-    color: #24364B !important;
-}
-
-/* Radio and checkbox */
-.stRadio label,
-.stCheckbox label {
-    color: #34495E !important;
+    color: #26374A !important;
 }
 
 /* Forms */
@@ -156,14 +147,14 @@ div[data-testid="stForm"] {
     color: #526579 !important;
 }
 
-/* Hero */
+/* Header */
 .hero {
-    background: linear-gradient(120deg, #DDEBF7, #DDF3F0);
-    padding: 35px 20px;
+    background: linear-gradient(120deg, #DDEBF7, #DDF3F0) !important;
+    border: 1px solid #D1E3EC;
     border-radius: 18px;
+    padding: 35px 20px;
     text-align: center;
     margin-bottom: 28px;
-    border: 1px solid #D1E3EC;
 }
 
 .hero h1,
@@ -207,6 +198,25 @@ div[data-testid="stForm"] {
     color: #087F83 !important;
 }
 
+/* Chat messages */
+[data-testid="stChatMessage"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #DCE5EF !important;
+    border-radius: 12px !important;
+}
+
+/* Chat input */
+[data-testid="stChatInput"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #C5D3E0 !important;
+    border-radius: 12px !important;
+}
+
+[data-testid="stChatInput"] textarea {
+    color: #26374A !important;
+    -webkit-text-fill-color: #26374A !important;
+}
+
 /* File uploader */
 [data-testid="stFileUploader"] {
     background-color: #FFFFFF !important;
@@ -217,19 +227,15 @@ div[data-testid="stForm"] {
 
 /* Footer */
 .footer {
-    text-align: center;
     color: #64748B !important;
+    text-align: center;
     padding: 25px;
-    font-size: 13px;
 }
 
 /* Responsive */
 @media (max-width: 768px) {
     .main .block-container {
         padding: 1rem;
-    }
-    .hero h1 {
-        font-size: 28px;
     }
 }
 
@@ -281,6 +287,8 @@ DEFAULTS = {
     "appointments": [],
     "chat_history": [],
     "diet_notes": [],
+    "assistant_topic": None,
+    "assistant_messages": [],
     "report_text": "",
     "page": "Dashboard"
 }
@@ -698,7 +706,6 @@ elif page == "Kidney Scan AI":
         if uploaded:
 
             image = Image.open(uploaded).convert("RGB")
-
             st.session_state.scan_image = image
 
             st.image(
@@ -846,124 +853,217 @@ elif page == "Kidney Scan AI":
 
 elif page == "AI Health Assistant":
 
-    st.title("🤖 AI Health Assistant")
+    st.title("💬 KidneyCare AI Assistant")
+
+    st.caption(
+        "Your kidney health education companion | Tamil + English"
+    )
 
     language = st.selectbox(
-        "Choose Language",
+        "Response Language",
         ["English", "Tamil"]
     )
 
-    question = st.text_input(
-        "Ask your kidney health question",
-        placeholder="Example: What is a kidney stone?"
+    KNOWLEDGE = {
+
+        "stone": (
+            "Kidney stones are hard deposits formed from minerals and salts. "
+            "Treatment depends on size, location, obstruction and symptoms. "
+            "Some small uncomplicated stones may pass naturally. "
+            "Other cases may require medication or a procedure."
+        ),
+
+        "tumor": (
+            "A kidney mass is not automatically cancer. "
+            "A radiologist and urologist should assess its imaging features. "
+            "Treatment depends on pathology, stage, size and patient health."
+        ),
+
+        "cyst": (
+            "A kidney cyst is a fluid-filled sac. Many simple cysts are benign. "
+            "Complex cysts require radiological assessment and follow-up."
+        ),
+
+        "normal": (
+            "Kidneys filter blood, regulate fluids and electrolytes, "
+            "and support blood pressure regulation."
+        )
+    }
+
+    TAMIL_CONTENT = {
+
+        "stone": (
+            "சிறுநீரக கற்கள் தாதுக்கள் மற்றும் உப்புகள் சேர்வதால் "
+            "உருவாகின்றன. கல்லின் அளவு மற்றும் இடத்தைப் பொறுத்து "
+            "சிகிச்சை மாறுபடும். மருத்துவரின் ஆலோசனை அவசியம்."
+        ),
+
+        "tumor": (
+            "சிறுநீரகத்தில் கட்டி இருப்பது கண்டிப்பாக புற்றுநோய் "
+            "என்று அர்த்தமில்லை. Radiologist மற்றும் Urologist "
+            "மதிப்பீடு அவசியம்."
+        ),
+
+        "cyst": (
+            "சிறுநீரக நீர்க்கட்டி என்பது திரவம் நிறைந்த பை போன்ற அமைப்பு. "
+            "பல சாதாரண நீர்க்கட்டிகள் ஆபத்தற்றவை. சில வகைகளுக்கு "
+            "மருத்துவர் கண்காணிப்பு தேவை."
+        ),
+
+        "normal": (
+            "சிறுநீரகங்கள் இரத்தத்தை வடிகட்டி, உடலில் நீர் மற்றும் "
+            "உப்புச் சமநிலையை பராமரிக்கின்றன."
+        )
+    }
+
+    st.subheader("Explore Kidney Health")
+
+    quick_questions = [
+        ("🪨 Kidney Stones", "stone"),
+        ("🧬 Kidney Tumors", "tumor"),
+        ("💧 Kidney Cysts", "cyst"),
+        ("🩺 Normal Kidney", "normal")
+    ]
+
+    col1, col2 = st.columns(2)
+
+    for i, (label, topic) in enumerate(quick_questions):
+
+        with (col1 if i % 2 == 0 else col2):
+
+            if st.button(
+                label,
+                use_container_width=True,
+                key="quick_" + topic
+            ):
+
+                st.session_state.assistant_topic = topic
+
+    if st.session_state.assistant_topic:
+
+        topic = st.session_state.assistant_topic
+
+        st.divider()
+        st.subheader("🤖 KidneyCare AI Explanation")
+
+        if language == "Tamil":
+            answer = TAMIL_CONTENT[topic]
+        else:
+            answer = KNOWLEDGE[topic]
+
+        st.info(answer)
+
+    st.divider()
+    st.subheader("Ask Your Own Question")
+
+    if "assistant_messages" not in st.session_state:
+        st.session_state.assistant_messages = []
+
+    for message in st.session_state.assistant_messages:
+
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+    user_question = st.chat_input(
+        "Ask about kidney health..."
     )
 
-    def assistant_answer(question, language):
+    def get_topic(question):
 
         q = question.lower()
 
-        if any(word in q for word in ["stone", "கல்"]):
+        if any(x in q for x in ["tumor", "cancer", "கட்டி"]):
+            return "tumor"
+
+        if any(x in q for x in ["stone", "கல்"]):
+            return "stone"
+
+        if any(x in q for x in ["cyst", "நீர்க்கட்டி"]):
+            return "cyst"
+
+        if any(x in q for x in ["normal", "kidney function", "சிறுநீரகம்"]):
+            return "normal"
+
+        return None
+
+    if user_question:
+
+        st.session_state.assistant_messages.append({
+            "role": "user",
+            "content": user_question
+        })
+
+        topic = get_topic(user_question)
+
+        if topic:
 
             if language == "Tamil":
-                return (
-                    "சிறுநீரக கல் சிகிச்சை அதன் அளவு, இடம், "
-                    "அடைப்பு மற்றும் அறிகுறிகளைப் பொறுத்தது. "
-                    "மருத்துவரின் மதிப்பீடு அவசியம்."
-                )
+                answer = TAMIL_CONTENT[topic]
+            else:
+                answer = KNOWLEDGE[topic]
 
-            return (
-                "Kidney stone management depends on size, location, "
-                "obstruction and symptoms. Consult a urologist."
-            )
-
-        if any(word in q for word in ["tumor", "cancer", "கட்டி"]):
+        else:
 
             if language == "Tamil":
-                return (
-                    "சிறுநீரக கட்டிக்கு radiologist மற்றும் specialist "
-                    "மதிப்பீடு அவசியம். Scan மட்டும் சிகிச்சையை "
-                    "தீர்மானிக்காது."
+                answer = (
+                    "இந்த கேள்விக்கு பொதுவான தகவலை வழங்க முடியும். "
+                    "தனிப்பட்ட மருத்துவ ஆலோசனைக்கு மருத்துவரை அணுகவும்."
+                )
+            else:
+                answer = (
+                    "I can help with general kidney health education. "
+                    "Please ask about kidney stones, cysts, tumors or "
+                    "kidney function. Consult a qualified doctor for "
+                    "personal medical decisions."
                 )
 
-            return (
-                "A kidney tumor requires specialist assessment. "
-                "Scan classification alone cannot determine treatment."
-            )
+        st.session_state.assistant_messages.append({
+            "role": "assistant",
+            "content": answer
+        })
 
-        if any(word in q for word in ["cyst", "நீர்க்கட்டி"]):
+        st.rerun()
 
-            if language == "Tamil":
-                return (
-                    "சிறுநீரக நீர்க்கட்டியின் வகையை மருத்துவர் "
-                    "மதிப்பீடு செய்ய வேண்டும்."
-                )
+    if st.session_state.assistant_messages:
 
-            return (
-                "Kidney cysts have different characteristics. "
-                "A radiologist should assess the cyst."
-            )
+        last_message = st.session_state.assistant_messages[-1]
 
-        if language == "Tamil":
+        if last_message["role"] == "assistant":
 
-            return (
-                "சிறுநீரக ஆரோக்கியம் பற்றிய பொதுவான தகவலை "
-                "வழங்க முடியும். தனிப்பட்ட மருத்துவ ஆலோசனைக்கு "
-                "மருத்துவரை அணுகவும்."
-            )
+            if st.button("🔊 Listen to Latest Answer"):
 
-        return (
-            "I can provide general kidney health information. "
-            "Consult a qualified healthcare professional for personal advice."
-        )
+                try:
 
-    if st.button("Get Answer"):
+                    audio_buffer = io.BytesIO()
 
-        if question.strip():
+                    tts = gTTS(
+                        text=last_message["content"],
+                        lang="ta" if language == "Tamil" else "en"
+                    )
 
-            answer = assistant_answer(question, language)
+                    tts.write_to_fp(audio_buffer)
 
-            st.session_state.chat_history.append({
-                "Question": question,
-                "Answer": answer
-            })
+                    st.audio(
+                        audio_buffer.getvalue(),
+                        format="audio/mp3"
+                    )
 
-            st.subheader("Assistant Response")
-            st.info(answer)
+                except Exception:
+                    st.error("Voice playback unavailable.")
 
-            try:
+    if st.button("Clear Chat History"):
 
-                audio = io.BytesIO()
-
-                tts = gTTS(
-                    text=answer,
-                    lang="ta" if language == "Tamil" else "en"
-                )
-
-                tts.write_to_fp(audio)
-
-                st.audio(
-                    audio.getvalue(),
-                    format="audio/mp3"
-                )
-
-            except Exception:
-                st.caption("Voice playback is unavailable.")
-
-    st.subheader("Conversation History")
-
-    for item in st.session_state.chat_history:
-
-        st.write("**You:**", item["Question"])
-        st.info(item["Answer"])
+        st.session_state.assistant_messages = []
+        st.session_state.assistant_topic = None
+        st.rerun()
 
     st.caption(
-        "Educational rule-based assistant with voice playback. "
-        "It is not a connected generative medical AI service."
+        "Educational assistant only. Not a substitute for a doctor."
     )
 
 
 # =====================================================
-# 13. EDUCATION STUDIO
+# 13. EDUCATION STUDIO - 3D KIDNEY
 # =====================================================
 
 elif page == "Education Studio":
