@@ -9,3 +9,4 @@ reportlab
 plotly
 gTTS
 pypdf
+matplotlib
