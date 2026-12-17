@@ -3315,8 +3315,7 @@ def render_hospital_search_card(
             padding:20px;
             border-radius:12px;
             margin-bottom:12px;
-            border-left:5px solid #1686A0;
-        ">
+            border-left:5px solid ">
             <h4 style="color:#123B5D;">
                 🏥 {hospital_type}
             </h4>
