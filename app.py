@@ -20,7 +20,6 @@ st.set_page_config(
 # MODEL CONFIGURATION
 # =====================================================
 
-# Check your exact Hugging Face repository ID
 REPO_ID = "kanish210107/kidneycare-models"
 
 MODEL_FILES = [
@@ -29,23 +28,24 @@ MODEL_FILES = [
     "CT_kidney_classification(3).h5"
 ]
 
-# IMPORTANT:
-# This order must match the class-index order used during training.
+# Must match the class-index order used during training
 CLASS_NAMES = ["Cyst", "Normal", "Stone", "Tumor"]
 
 IMAGE_SIZE = (224, 224)
 
 
 # =====================================================
-# CUSTOM CSS
+# CUSTOM CSS - TEXT VISIBILITY FIX
 # =====================================================
 
 st.markdown("""
 <style>
 
+/* Main background */
+
 .stApp {
-    background-color: #F5F8FC;
-    color: #26374A;
+    background-color: #F5F8FC !important;
+    color: #26374A !important;
 }
 
 .block-container {
@@ -53,9 +53,17 @@ st.markdown("""
     padding-top: 2rem;
 }
 
+/* Sidebar */
+
 [data-testid="stSidebar"] {
-    background-color: #EAF1F8;
+    background-color: #EAF1F8 !important;
 }
+
+[data-testid="stSidebar"] * {
+    color: #173B5B !important;
+}
+
+/* Hero section */
 
 .hero {
     background: linear-gradient(120deg, #DDEBF7, #DDF3F0);
@@ -66,46 +74,150 @@ st.markdown("""
 }
 
 .hero h1 {
-    color: #173B5B;
+    color: #173B5B !important;
     font-size: 42px;
 }
 
 .hero p {
-    color: #456078;
+    color: #456078 !important;
     font-size: 17px;
 }
 
+/* Cards and boxes */
+
 .card {
-    background: white;
+    background-color: #FFFFFF !important;
+    color: #26374A !important;
     padding: 22px;
     border-radius: 15px;
     border: 1px solid #DCE5EF;
     margin-bottom: 15px;
+    min-height: 145px;
+}
+
+.card h1,
+.card h2,
+.card h3,
+.card h4,
+.card p,
+.card li,
+.card b,
+.card strong {
+    color: #26374A !important;
 }
 
 .card h3 {
-    color: #087F83;
+    color: #087F83 !important;
 }
 
-.stButton button {
-    background-color: #087F83;
-    color: white;
-    border-radius: 9px;
-    border: none;
-    font-weight: 600;
+/* All headings */
+
+h1, h2, h3, h4, h5, h6 {
+    color: #173B5B !important;
 }
+
+/* Normal text */
+
+p, li, label, span {
+    color: #26374A;
+}
+
+/* Markdown text */
+
+.stMarkdown p,
+.stMarkdown li,
+.stMarkdown strong {
+    color: #26374A !important;
+}
+
+/* Input boxes */
 
 .stTextInput input,
 .stTextArea textarea,
 .stNumberInput input {
-    background-color: white !important;
+    background-color: #FFFFFF !important;
+    color: #26374A !important;
+    -webkit-text-fill-color: #26374A !important;
+    border: 1px solid #C5D3E0 !important;
+    border-radius: 8px !important;
+}
+
+/* Select boxes */
+
+.stSelectbox div[data-baseweb="select"] > div {
+    background-color: #FFFFFF !important;
     color: #26374A !important;
 }
 
+/* Buttons */
+
+.stButton button,
+.stFormSubmitButton button {
+    background-color: #087F83 !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 9px !important;
+    font-weight: 600 !important;
+}
+
+.stButton button p,
+.stFormSubmitButton button p {
+    color: #FFFFFF !important;
+}
+
+/* File uploader */
+
+[data-testid="stFileUploader"] {
+    background-color: #FFFFFF !important;
+    color: #26374A !important;
+    border: 1px dashed #9CB6CC !important;
+    border-radius: 12px !important;
+    padding: 12px;
+}
+
+[data-testid="stFileUploader"] * {
+    color: #26374A !important;
+}
+
+/* Form */
+
+[data-testid="stForm"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #DCE5EF !important;
+    border-radius: 14px !important;
+    padding: 20px !important;
+}
+
+/* Metrics */
+
+[data-testid="stMetric"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #DCE5EF !important;
+    border-radius: 12px !important;
+    padding: 15px !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: #087F83 !important;
+}
+
+/* Information boxes */
+
+[data-testid="stAlert"] {
+    color: #26374A !important;
+}
+
+/* Footer */
+
 .footer {
     text-align: center;
-    color: #718096;
+    color: #64748B !important;
     padding: 25px;
+    margin-top: 30px;
+}
+
+.footer p {
+    color: #64748B !important;
 }
 
 </style>
@@ -116,26 +228,20 @@ st.markdown("""
 # SESSION STATE
 # =====================================================
 
-if "page" not in st.session_state:
-    st.session_state.page = "Welcome"
+defaults = {
+    "page": "Welcome",
+    "patient": {},
+    "scan_image": None,
+    "scan_filename": None,
+    "model_results": None,
+    "prediction": None,
+    "model_votes": None
+}
 
-if "patient" not in st.session_state:
-    st.session_state.patient = {}
+for key, value in defaults.items():
 
-if "scan_image" not in st.session_state:
-    st.session_state.scan_image = None
-
-if "scan_filename" not in st.session_state:
-    st.session_state.scan_filename = None
-
-if "model_results" not in st.session_state:
-    st.session_state.model_results = None
-
-if "prediction" not in st.session_state:
-    st.session_state.prediction = None
-
-if "model_votes" not in st.session_state:
-    st.session_state.model_votes = None
+    if key not in st.session_state:
+        st.session_state[key] = value
 
 
 # =====================================================
@@ -154,12 +260,13 @@ pages = [
 
 
 def navigate(page):
+
     st.session_state.page = page
     st.rerun()
 
 
 # =====================================================
-# LOAD MODELS
+# LOAD THREE MODELS
 # =====================================================
 
 @st.cache_resource
@@ -167,7 +274,7 @@ def load_models():
 
     token = st.secrets["HF_TOKEN"]
 
-    loaded_models = []
+    models = []
 
     for filename in MODEL_FILES:
 
@@ -183,13 +290,13 @@ def load_models():
             compile=False
         )
 
-        loaded_models.append(model)
+        models.append(model)
 
-    return loaded_models
+    return models
 
 
 # =====================================================
-# PREDICTION FUNCTION
+# IMAGE PREDICTION
 # =====================================================
 
 def predict_models(image):
@@ -202,7 +309,7 @@ def predict_models(image):
         dtype=np.float32
     )
 
-    # Must match the preprocessing used during training.
+    # Match this preprocessing with your training pipeline
     image_array = image_array / 255.0
 
     image_array = np.expand_dims(
@@ -224,6 +331,7 @@ def predict_models(image):
         output = np.asarray(output).reshape(-1)
 
         if len(output) != len(CLASS_NAMES):
+
             raise ValueError(
                 f"Model {index + 1} returned {len(output)} outputs. "
                 f"Expected {len(CLASS_NAMES)}."
@@ -249,15 +357,16 @@ def predict_models(image):
 
     maximum_votes = max(counts.values())
 
-    # Do not force a winner when all three models disagree.
     winners = [
-        name for name, count in counts.items()
+        name
+        for name, count in counts.items()
         if count == maximum_votes
     ]
 
-    final_result = (
-        winners[0] if len(winners) == 1 else "No consensus"
-    )
+    if len(winners) == 1:
+        final_result = winners[0]
+    else:
+        final_result = "No consensus"
 
     return results, final_result, counts
 
@@ -281,11 +390,13 @@ with st.sidebar:
             key="nav_" + item,
             use_container_width=True
         ):
+
             navigate(item)
 
     st.divider()
 
     if st.session_state.patient:
+
         st.success(
             "Patient: " +
             st.session_state.patient.get("name", "")
@@ -322,6 +433,7 @@ if page == "Welcome":
     c1, c2, c3 = st.columns(3)
 
     with c1:
+
         st.markdown("""
         <div class="card">
             <h3>🪨 Kidney Stones</h3>
@@ -330,6 +442,7 @@ if page == "Welcome":
         """, unsafe_allow_html=True)
 
     with c2:
+
         st.markdown("""
         <div class="card">
             <h3>🫧 Kidney Cysts</h3>
@@ -338,6 +451,7 @@ if page == "Welcome":
         """, unsafe_allow_html=True)
 
     with c3:
+
         st.markdown("""
         <div class="card">
             <h3>🔬 Kidney Tumors</h3>
@@ -349,7 +463,11 @@ if page == "Welcome":
         "This is an educational prototype, not a medical diagnosis."
     )
 
-    if st.button("Get Started →", use_container_width=True):
+    if st.button(
+        "Get Started →",
+        use_container_width=True
+    ):
+
         navigate("Patient Details")
 
 
@@ -465,7 +583,6 @@ elif page == "CT Scan Upload":
 
         image = Image.open(uploaded).convert("RGB")
 
-        # Clear old predictions when a new image is uploaded.
         if uploaded.name != st.session_state.scan_filename:
 
             st.session_state.model_results = None
@@ -488,6 +605,7 @@ elif page == "CT Scan Upload":
         st.success("Image uploaded successfully.")
 
         if st.button("Continue to Model Analysis →"):
+
             navigate("Model Analysis")
 
 
@@ -548,7 +666,6 @@ elif page == "Model Analysis":
             except Exception as e:
 
                 st.error("Model prediction failed.")
-
                 st.exception(e)
 
         if st.session_state.model_results:
@@ -606,12 +723,13 @@ elif page == "Model Analysis":
                     )
 
             st.caption(
-                "Raw output scores are not verified accuracy or "
-                "calibrated probabilities. The model result is not "
+                "Raw output scores are not verified model accuracy "
+                "or calibrated probabilities. This result is not "
                 "a medical diagnosis."
             )
 
             if st.button("Continue to Assessment →"):
+
                 navigate("Assessment")
 
 
@@ -626,7 +744,7 @@ elif page == "Assessment":
     if not st.session_state.prediction:
 
         st.warning(
-            "Please complete the model analysis first."
+            "Please complete model analysis first."
         )
 
         if st.button("Go to Model Analysis"):
@@ -663,6 +781,7 @@ elif page == "Assessment":
         )
 
         if st.button("Continue to Care Guidance →"):
+
             navigate("Care Guidance")
 
 
@@ -677,7 +796,7 @@ elif page == "Care Guidance":
     result = st.session_state.prediction
 
     st.write(
-        "Educational information based on the classifier output: "
+        "Educational information based on classifier output: "
         + str(result or "Not available")
     )
 
@@ -707,9 +826,10 @@ elif page == "Care Guidance":
         ]
     }
 
-    for tip in guidance.get(result, [
-        "The models did not reach agreement. Consult a specialist for assessment."
-    ]):
+    for tip in guidance.get(
+        result,
+        ["The models did not reach agreement. Consult a specialist."]
+    ):
 
         st.markdown("- " + tip)
 
@@ -732,6 +852,7 @@ elif page == "Care Guidance":
     )
 
     if st.button("Find Hospitals →"):
+
         navigate("Hospital Finder")
 
 
