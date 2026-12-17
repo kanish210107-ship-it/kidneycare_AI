@@ -1,21 +1,20 @@
-import os
 
+import os
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
 
 import streamlit as st
 import numpy as np
 import pandas as pd
 import tensorflow as tf
+
 from PIL import Image
 from huggingface_hub import hf_hub_download
 from urllib.parse import quote_plus
-import json
-import streamlit.components.v1 as components
 
 
-# =====================================================
+# ==========================================================
 # 1. PAGE CONFIGURATION
-# =====================================================
+# ==========================================================
 
 st.set_page_config(
     page_title="KidneyCare AI",
@@ -24,995 +23,217 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# =====================================================
-# 2. CUSTOM PROFESSIONAL UI
-# =====================================================
+
+# ==========================================================
+# 2. CUSTOM CSS
+# ==========================================================
 
 st.markdown("""
 <style>
-
 .stApp {
-    background-color: #F4F8FC;
+    background-color: #F5F8FC;
+    color: #172B4D;
 }
 
 [data-testid="stSidebar"] {
-    background-color: #E8F2FA;
+    background-color: #EAF2FA;
+}
+
+h1, h2, h3 {
+    color: #173B65 !important;
+}
+
+p, label, span {
+    color: #263B53;
 }
 
 .main-title {
-    font-size: 42px;
+    font-size: 38px;
     font-weight: 800;
-    color: #123B5D;
-    text-align: center;
+    color: #173B65;
 }
 
 .subtitle {
-    font-size: 18px;
-    color: #526D82;
-    text-align: center;
-}
-
-.section-title {
-    color: #123B5D;
-    font-size: 27px;
-    font-weight: 700;
+    font-size: 17px;
+    color: #52677E;
 }
 
 .info-card {
     background-color: white;
-    padding: 22px;
-    border-radius: 15px;
-    border: 1px solid #D9E6F0;
+    padding: 20px;
+    border-radius: 14px;
+    border: 1px solid #DCE6F0;
     margin-bottom: 15px;
 }
 
-.small-heading {
-    color: #176B87;
-    font-size: 19px;
-    font-weight: bold;
+.result-card {
+    background-color: #E7F4EF;
+    padding: 20px;
+    border-radius: 14px;
+    border: 1px solid #B8DDCE;
+    margin-top: 15px;
 }
 
-.stButton > button {
-    background-color: #087E8B;
-    color: white;
-    border-radius: 9px;
-    border: none;
-    height: 45px;
-    font-weight: bold;
-    width: 100%;
-}
-
-.stButton > button:hover {
-    background-color: #075A68;
-    color: white;
-}
-
-div[data-testid="stMetric"] {
-    background-color: white;
+.warning-card {
+    background-color: #FFF5E5;
     padding: 15px;
     border-radius: 12px;
-    border: 1px solid #D9E6F0;
+    border: 1px solid #F2D49C;
 }
 
-h1, h2, h3, p, label {
-    color: #173B55;
+.stButton button {
+    background-color: #176B87;
+    color: white;
+    border-radius: 8px;
+    border: none;
+    padding: 10px 22px;
 }
 
+.stButton button:hover {
+    background-color: #12536A;
+    color: white;
+}
 </style>
 """, unsafe_allow_html=True)
 
 
-# =====================================================
-# 3. CONSTANTS
-# =====================================================
+# ==========================================================
+# 3. MODEL CONFIGURATION
+# ==========================================================
 
 REPO_ID = "kanishka210107/kidneycare-models"
 
-MODEL_FILES = {
-    "Model 1": "CT_kidney_classification(1).h5",
-    "Model 2": "CT_Kidney_Classification (2).h5",
-    "Model 3": "CT_kidney_classification(3).h5"
-}
-
-CLASS_NAMES = [
-    "Cyst",
-    "Normal",
-    "Stone",
-    "Tumor"
+MODEL_FILES = [
+    "CT_kidney_classification(1).h5",
+    "CT_Kidney_Classification (2).h5",
+    "CT_kidney_classification(3).h5"
 ]
 
-# These are validation accuracies, NOT prediction confidence.
-# Enter the actual validation accuracy of each model
-# after checking your model evaluation results.
+CLASS_NAMES = ["Cyst", "Normal", "Stone", "Tumor"]
 
-MODEL_VALIDATION_ACCURACY = {
-    "Model 1": None,
-    "Model 2": None,
-    "Model 3": None
-}
+IMAGE_SIZE = (224, 224)
 
 
-# =====================================================
-# 4. SESSION STATE
-# =====================================================
+# ==========================================================
+# 4. LOAD MODELS FROM HUGGING FACE
+# ==========================================================
 
-if "page" not in st.session_state:
-    st.session_state.page = "Welcome"
-
-if "patient" not in st.session_state:
-    st.session_state.patient = {}
-
-if "prediction" not in st.session_state:
-    st.session_state.prediction = None
-
-
-# =====================================================
-# 5. LOAD THREE HUGGING FACE MODELS
-# =====================================================
-
-@st.cache_resource(show_spinner="Loading KidneyCare AI models...")
+@st.cache_resource(show_spinner="Loading AI models. Please wait...")
 def load_models():
 
-    models = {}
-
-    token = os.getenv("HF_TOKEN")
-
     try:
-        token = st.secrets.get("HF_TOKEN", token)
-    except Exception:
-        pass
+        hf_token = st.secrets["HF_TOKEN"]
 
-    for model_name, filename in MODEL_FILES.items():
+        loaded_models = []
 
-        model_path = hf_hub_download(
-            repo_id=REPO_ID,
-            filename=filename,
-            token=token
-        )
+        for filename in MODEL_FILES:
 
-        models[model_name] = tf.keras.models.load_model(
-            model_path,
-            compile=False
-        )
+            model_path = hf_hub_download(
+                repo_id=REPO_ID,
+                filename=filename,
+                token=hf_token
+            )
 
-    return models
+            model = tf.keras.models.load_model(
+                model_path,
+                compile=False
+            )
+
+            loaded_models.append(model)
+
+        return loaded_models, None
+
+    except Exception as error:
+        return None, str(error)
 
 
-# =====================================================
-# 6. IMAGE PREPROCESSING
-# =====================================================
+# ==========================================================
+# 5. IMAGE PREPROCESSING
+# ==========================================================
 
-def preprocess_image(image, model):
+def preprocess_image(uploaded_file):
 
-    image = image.convert("RGB")
+    image = Image.open(uploaded_file).convert("RGB")
 
-    input_shape = model.input_shape
+    image = image.resize(IMAGE_SIZE)
 
-    if isinstance(input_shape, list):
-        input_shape = input_shape[0]
-
-    height = input_shape[1] or 224
-    width = input_shape[2] or 224
-
-    image = image.resize((width, height))
-
-    image_array = np.array(image).astype("float32")
+    image_array = np.array(image, dtype=np.float32)
 
     image_array = image_array / 255.0
 
-    image_array = np.expand_dims(
-        image_array,
-        axis=0
-    )
+    image_array = np.expand_dims(image_array, axis=0)
 
-    return image_array
+    return image, image_array
 
 
-# =====================================================
-# 7. MODEL PREDICTION
-# =====================================================
+# ==========================================================
+# 6. PREDICTION FUNCTION
+# ==========================================================
 
-def predict_with_model(model, image):
-
-    processed_image = preprocess_image(
-        image,
-        model
-    )
+def get_prediction(model, image_array):
 
     prediction = model.predict(
-        processed_image,
+        image_array,
         verbose=0
     )
 
-    prediction = np.asarray(prediction)
-
-    if prediction.ndim == 2:
+    if isinstance(prediction, (list, tuple)):
         prediction = prediction[0]
 
-    prediction = prediction.reshape(-1)
+    prediction = np.asarray(prediction)
 
-    if len(prediction) != 4:
+    if prediction.ndim > 1:
+        prediction = prediction[0]
+
+    prediction = prediction.astype(np.float64).flatten()
+
+    if len(prediction) != len(CLASS_NAMES):
         raise ValueError(
-            "Model output must contain exactly 4 classes."
+            "Model output does not contain 4 class values. "
+            "Check the model's output layer and class order."
         )
 
-    # Convert logits to probabilities if required.
+    if not np.all(np.isfinite(prediction)):
+        raise ValueError("Model returned invalid prediction values.")
+
+    # Convert logits to probabilities if necessary.
     if (
         np.any(prediction < 0)
-        or not np.isclose(np.sum(prediction), 1.0, atol=0.01)
+        or np.any(prediction > 1)
+        or not np.isclose(np.sum(prediction), 1.0, atol=0.02)
     ):
-        exp_values = np.exp(
-            prediction - np.max(prediction)
-        )
+        prediction = prediction - np.max(prediction)
+        exp_values = np.exp(prediction)
         prediction = exp_values / np.sum(exp_values)
 
-    return prediction
+    predicted_index = int(np.argmax(prediction))
+
+    predicted_class = CLASS_NAMES[predicted_index]
+
+    confidence = float(prediction[predicted_index]) * 100
+
+    return predicted_class, confidence, prediction
 
 
-# =====================================================
-# 8. THREE MODEL COMPARISON
-# =====================================================
+# ==========================================================
+# 7. HOSPITAL FINDER
+# ==========================================================
 
-def run_all_models(image):
+def hospital_finder():
 
-    models = load_models()
+    st.subheader("🏥 Hospital Finder")
 
-    results = {}
-
-    for model_name, model in models.items():
-
-        probabilities = predict_with_model(
-            model,
-            image
-        )
-
-        predicted_index = int(
-            np.argmax(probabilities)
-        )
-
-        results[model_name] = {
-            "class": CLASS_NAMES[predicted_index],
-            "confidence": float(
-                probabilities[predicted_index] * 100
-            ),
-            "probabilities": probabilities
-        }
-
-    return results
-
-
-# =====================================================
-# 9. MAJORITY VOTING
-# =====================================================
-
-def majority_voting(results):
-
-    votes = [
-        result["class"]
-        for result in results.values()
-    ]
-
-    vote_counts = pd.Series(
-        votes
-    ).value_counts()
-
-    final_class = vote_counts.index[0]
-
-    # If there is a tie, use the average probabilities.
-    if len(vote_counts) > 1:
-
-        max_votes = vote_counts.max()
-
-        tied_classes = list(
-            vote_counts[vote_counts == max_votes].index
-        )
-
-        if len(tied_classes) > 1:
-
-            avg_probabilities = np.mean(
-                [
-                    result["probabilities"]
-                    for result in results.values()
-                ],
-                axis=0
-            )
-
-            final_class = max(
-                tied_classes,
-                key=lambda name: avg_probabilities[
-                    CLASS_NAMES.index(name)
-                ]
-            )
-
-    return final_class, vote_counts
-
-
-# =====================================================
-# 10. SIDEBAR NAVIGATION
-# =====================================================
-
-st.sidebar.markdown(
-    "# 🩺 KidneyCare AI"
-)
-
-st.sidebar.caption(
-    "AI Powered Kidney CT Classification"
-)
-
-st.sidebar.divider()
-
-pages = [
-    "Welcome",
-    "Patient Details",
-    "AI Analysis",
-    "Diet & Nutrition",
-    "Hospital Finder"
-]
-
-for page in pages:
-
-    if st.sidebar.button(
-        page,
-        key="nav_" + page
-    ):
-        st.session_state.page = page
-        st.rerun()
-
-st.sidebar.divider()
-
-st.sidebar.info(
-    "KidneyCare AI helps classify kidney CT images "
-    "into four model-defined categories."
-)
-
-
-# =====================================================
-# 11. PAGE 1 - WELCOME
-# =====================================================
-
-if st.session_state.page == "Welcome":
-
-    st.markdown(
-        '<div class="main-title">🩺 KidneyCare AI</div>',
-        unsafe_allow_html=True
+    city = st.text_input(
+        "Enter your city or location",
+        placeholder="Example: Nagercoil"
     )
 
-    st.markdown(
-        '<div class="subtitle">'
-        'AI Powered Kidney CT Image Classification System'
-        '</div>',
-        unsafe_allow_html=True
-    )
+    if st.button("Find Nearby Hospitals"):
 
-    st.write("")
-
-    st.image(
-        "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d"
-        "?auto=format&fit=crop&w=1400&q=80",
-        use_container_width=True
-    )
-
-    st.markdown(
-        '<div class="section-title">'
-        'Welcome to KidneyCare AI'
-        '</div>',
-        unsafe_allow_html=True
-    )
-
-    st.write("""
-    KidneyCare AI is an intelligent medical imaging
-    support system designed to analyze kidney CT images
-    using three trained deep learning models.
-
-    The system provides model-wise predictions and
-    a combined classification result.
-    """)
-
-    st.markdown("### 🔬 Four Classification Categories")
-
-    col1, col2, col3, col4 = st.columns(4)
-
-    with col1:
-        st.markdown(
-            '<div class="info-card">🟢<br><b>Normal</b></div>',
-            unsafe_allow_html=True
-        )
-
-    with col2:
-        st.markdown(
-            '<div class="info-card">🟡<br><b>Stone</b></div>',
-            unsafe_allow_html=True
-        )
-
-    with col3:
-        st.markdown(
-            '<div class="info-card">🔵<br><b>Cyst</b></div>',
-            unsafe_allow_html=True
-        )
-
-    with col4:
-        st.markdown(
-            '<div class="info-card">🔴<br><b>Tumor</b></div>',
-            unsafe_allow_html=True
-        )
-
-    st.write("")
-
-    if st.button("Get Started →"):
-
-        st.session_state.page = "Patient Details"
-        st.rerun()
-
-
-# =====================================================
-# 12. PAGE 2 - PATIENT DETAILS
-# =====================================================
-
-elif st.session_state.page == "Patient Details":
-
-    st.markdown(
-        '<div class="section-title">'
-        '👤 Patient Registration'
-        '</div>',
-        unsafe_allow_html=True
-    )
-
-    st.write(
-        "Enter patient details before uploading the CT scan."
-    )
-
-    saved_patient = st.session_state.patient
-
-    with st.form("patient_form"):
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            name = st.text_input(
-                "Patient Name",
-                value=saved_patient.get("name", "")
-            )
-
-            age = st.number_input(
-                "Age",
-                min_value=1,
-                max_value=120,
-                value=saved_patient.get("age", 18)
-            )
-
-            gender = st.selectbox(
-                "Gender",
-                ["Select", "Female", "Male", "Other"],
-                index=(
-                    ["Select", "Female", "Male", "Other"].index(
-                        saved_patient.get("gender", "Select")
-                    )
-                )
-            )
-
-        with col2:
-
-            patient_id = st.text_input(
-                "Patient ID",
-                value=saved_patient.get("patient_id", "")
-            )
-
-            phone = st.text_input(
-                "Phone Number",
-                value=saved_patient.get("phone", "")
-            )
-
-            diabetes = st.selectbox(
-                "Diabetes History",
-                ["Select", "Yes", "No"],
-                index=(
-                    ["Select", "Yes", "No"].index(
-                        saved_patient.get("diabetes", "Select")
-                    )
-                )
-            )
-
-        other_conditions = st.text_area(
-            "Other Medical Conditions",
-            value=saved_patient.get("conditions", "")
-        )
-
-        submitted = st.form_submit_button(
-            "Save Patient Details"
-        )
-
-        if submitted:
-
-            if not name.strip() or not patient_id.strip():
-                st.error(
-                    "Please enter patient name and patient ID."
-                )
-
-            elif gender == "Select" or diabetes == "Select":
-                st.error(
-                    "Please complete all required fields."
-                )
-
-            else:
-
-                st.session_state.patient = {
-                    "name": name,
-                    "age": age,
-                    "gender": gender,
-                    "patient_id": patient_id,
-                    "phone": phone,
-                    "diabetes": diabetes,
-                    "conditions": other_conditions
-                }
-
-                st.success(
-                    "Patient details saved for this session!"
-                )
-
-    if st.session_state.patient:
-
-        st.download_button(
-            "Download Patient Profile",
-            data=json.dumps(
-                st.session_state.patient,
-                indent=4
-            ),
-            file_name="patient_profile.json",
-            mime="application/json"
-        )
-
-        st.caption(
-            "Session details are retained while this Streamlit "
-            "session remains active. Download the profile for "
-            "your own copy."
-        )
-
-    st.divider()
-
-    if st.button("Next: AI Analysis →"):
-
-        if not st.session_state.patient:
-            st.warning(
-                "Please save patient details first."
-            )
-        else:
-            st.session_state.page = "AI Analysis"
-            st.rerun()
-
-
-# =====================================================
-# 13. PAGE 3 - CT SCAN AND AI ANALYSIS
-# =====================================================
-
-elif st.session_state.page == "AI Analysis":
-
-    st.markdown(
-        '<div class="section-title">'
-        '🔬 Kidney CT Scan Analysis'
-        '</div>',
-        unsafe_allow_html=True
-    )
-
-    if not st.session_state.patient:
-
-        st.warning(
-            "Please complete patient registration first."
-        )
-
-        if st.button("Go to Patient Details"):
-            st.session_state.page = "Patient Details"
-            st.rerun()
-
-    else:
-
-        patient = st.session_state.patient
-
-        st.markdown(
-            '<div class="info-card">'
-            f'<b>Patient:</b> {patient["name"]}<br>'
-            f'<b>Patient ID:</b> {patient["patient_id"]}<br>'
-            f'<b>Age:</b> {patient["age"]}'
-            '</div>',
-            unsafe_allow_html=True
-        )
-
-        st.markdown("### Upload CT Scan Image")
-
-        uploaded_file = st.file_uploader(
-            "Choose Kidney CT Image",
-            type=["jpg", "jpeg", "png"],
-            key="ct_upload"
-        )
-
-        st.markdown("### 📷 Live Camera")
-
-        camera_image = st.camera_input(
-            "Capture CT Image",
-            key="ct_camera"
-        )
-
-        image_source = (
-            uploaded_file
-            if uploaded_file is not None
-            else camera_image
-        )
-
-        if image_source is not None:
-
-            image = Image.open(
-                image_source
-            ).convert("RGB")
-
-            st.image(
-                image,
-                caption="Selected Kidney CT Image",
-                use_container_width=True
-            )
-
-            if st.button(
-                "🚀 Run AI Analysis",
-                key="run_analysis"
-            ):
-
-                try:
-
-                    with st.spinner(
-                        "Analyzing CT scan with three AI models..."
-                    ):
-
-                        results = run_all_models(image)
-
-                        final_class, vote_counts = majority_voting(
-                            results
-                        )
-
-                        st.session_state.prediction = {
-                            "results": results,
-                            "final_class": final_class,
-                            "votes": vote_counts.to_dict()
-                        }
-
-                    st.success(
-                        "AI analysis completed successfully!"
-                    )
-
-                except Exception as error:
-
-                    st.error(
-                        f"Model analysis failed: {error}"
-                    )
-
-        # Display results
-
-        if st.session_state.prediction is not None:
-
-            prediction_data = st.session_state.prediction
-
-            results = prediction_data["results"]
-
-            final_class = prediction_data["final_class"]
-
-            st.divider()
-
-            st.markdown("### 📊 Three Model Comparison")
-
-            comparison_data = []
-
-            for model_name, result in results.items():
-
-                comparison_data.append({
-                    "Model": model_name,
-                    "Prediction": result["class"],
-                    "Confidence (%)": round(
-                        result["confidence"], 2
-                    )
-                })
-
-            comparison_df = pd.DataFrame(
-                comparison_data
-            )
-
-            st.dataframe(
-                comparison_df,
-                use_container_width=True,
-                hide_index=True
-            )
-
-            st.markdown("### Model Confidence Comparison")
-
-            chart_data = pd.DataFrame({
-                "Model": list(results.keys()),
-                "Confidence": [
-                    result["confidence"]
-                    for result in results.values()
-                ]
-            })
-
-            st.bar_chart(
-                chart_data.set_index("Model")
-            )
-
-            st.caption(
-                "Confidence is not the same as validation accuracy. "
-                "The chart compares prediction confidence."
-            )
-
-            st.markdown("### 🏆 Validation Accuracy Comparison")
-
-            accuracy_rows = []
-
-            for model_name, accuracy in (
-                MODEL_VALIDATION_ACCURACY.items()
-            ):
-
-                accuracy_rows.append({
-                    "Model": model_name,
-                    "Validation Accuracy": (
-                        f"{accuracy:.2f}%"
-                        if accuracy is not None
-                        else "Not provided"
-                    )
-                })
-
-            st.dataframe(
-                pd.DataFrame(accuracy_rows),
-                use_container_width=True,
-                hide_index=True
-            )
-
-            available_accuracies = {
-                name: value
-                for name, value in (
-                    MODEL_VALIDATION_ACCURACY.items()
-                )
-                if value is not None
-            }
-
-            if available_accuracies:
-
-                best_model = max(
-                    available_accuracies,
-                    key=available_accuracies.get
-                )
-
-                st.success(
-                    f"Highest validation accuracy: {best_model} "
-                    f"({available_accuracies[best_model]:.2f}%)"
-                )
-
-            else:
-
-                st.info(
-                    "Enter your actual validation accuracy values "
-                    "in MODEL_VALIDATION_ACCURACY at the top of app.py "
-                    "to identify the most accurate model."
-                )
-
-            st.divider()
-
-            st.markdown("### 🗳️ Majority Voting Result")
-
-            vote_df = pd.DataFrame(
-                [
-                    {
-                        "Class": class_name,
-                        "Votes": count
-                    }
-                    for class_name, count in (
-                        prediction_data["votes"].items()
-                    )
-                ]
-            )
-
-            st.dataframe(
-                vote_df,
-                use_container_width=True,
-                hide_index=True
-            )
-
-            st.markdown(
-                f"""
-                <div class="info-card">
-                    <h2 style="color:#087E8B;text-align:center;">
-                        Final Classification
-                    </h2>
-                    <h1 style="text-align:center;">
-                        {final_class}
-                    </h1>
-                    <p style="text-align:center;">
-                        Combined result from three AI models
-                    </p>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-            st.warning(
-                "This is an AI classification result, not a medical "
-                "diagnosis. A qualified radiologist or doctor must "
-                "review the CT scan."
-            )
-
-            if st.button("Next: Diet & Nutrition →"):
-
-                st.session_state.page = "Diet & Nutrition"
-                st.rerun()
-
-
-# =====================================================
-# 14. PAGE 4 - DIET AND NUTRITION
-# =====================================================
-
-elif st.session_state.page == "Diet & Nutrition":
-
-    st.markdown(
-        '<div class="section-title">'
-        '🥗 Kidney Diet & Nutrition Guidance'
-        '</div>',
-        unsafe_allow_html=True
-    )
-
-    if st.session_state.prediction is None:
-
-        st.warning(
-            "Complete AI analysis before viewing the "
-            "classification-based food guidance."
-        )
-
-    else:
-
-        final_class = (
-            st.session_state.prediction["final_class"]
-        )
-
-        st.markdown(
-            f"""
-            <div class="info-card">
-                <h3>AI Classification: {final_class}</h3>
-                <p>General nutritional information based on
-                the model's classification.</p>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-        # STONE
-
-        if final_class == "Stone":
-
-            st.markdown("### 🟡 Kidney Stone - Food Guidance")
-
-            st.markdown("""
-            **General healthy choices:**
-
-            - Drink sufficient water throughout the day.
-            - Include fruits such as apples and pears.
-            - Include vegetables such as cabbage and cauliflower.
-            - Maintain normal dietary calcium through suitable foods.
-            - Reduce excess salt in meals.
-            - Avoid excessive intake of processed foods.
-
-            **Foods to discuss with your doctor:**
-
-            - Spinach and other high-oxalate foods.
-            - Excessive animal protein.
-            - High-sodium packaged foods.
-            """)
-
-            st.info(
-                "Diet depends on the stone type. Calcium oxalate, "
-                "uric acid and other stones require different dietary "
-                "approaches. Do not eliminate calcium without "
-                "medical advice."
-            )
-
-        # CYST
-
-        elif final_class == "Cyst":
-
-            st.markdown("### 🔵 Kidney Cyst - Food Guidance")
-
-            st.markdown("""
-            **General kidney-friendly choices:**
-
-            - Fresh fruits in suitable portions.
-            - Fresh vegetables.
-            - Balanced meals with appropriate protein.
-            - Limit excess salt.
-            - Drink water according to medical advice.
-            - Avoid excessive processed and packaged foods.
-            """)
-
-            st.info(
-                "A simple kidney cyst does not usually require a "
-                "special diet. Diet depends on kidney function, "
-                "cyst type and associated medical conditions."
-            )
-
-        # TUMOR
-
-        elif final_class == "Tumor":
-
-            st.markdown("### 🔴 Kidney Tumor - Food Guidance")
-
-            st.markdown("""
-            **General supportive nutrition:**
-
-            - Include a balanced variety of fruits.
-            - Include suitable vegetables.
-            - Choose appropriate protein sources.
-            - Eat regular balanced meals.
-            - Maintain adequate hydration as advised.
-            - Limit excess salt and highly processed foods.
-            """)
-
-            st.warning(
-                "Food cannot treat or remove a kidney tumor. "
-                "A urologist or oncologist must evaluate the scan "
-                "and recommend an appropriate treatment plan."
-            )
-
-        # NORMAL
-
-        elif final_class == "Normal":
-
-            st.markdown("### 🟢 Normal - Healthy Kidney Habits")
-
-            st.markdown("""
-            **Recommended healthy habits:**
-
-            - Drink sufficient water.
-            - Eat fresh fruits and vegetables.
-            - Include balanced protein sources.
-            - Limit excess salt.
-            - Reduce sugary drinks.
-            - Maintain a healthy lifestyle.
-            """)
-
-        st.divider()
-
-        st.caption(
-            "Nutrition information is general education, not an "
-            "individualized medical diet. Patients with diabetes, "
-            "chronic kidney disease or abnormal kidney function "
-            "may need different food and fluid recommendations."
-        )
-
-        if st.button("Next: Hospital Finder →"):
-
-            st.session_state.page = "Hospital Finder"
-            st.rerun()
-
-
-# =====================================================
-# 15. PAGE 5 - HOSPITAL FINDER
-# =====================================================
-
-elif st.session_state.page == "Hospital Finder":
-
-    st.markdown(
-        '<div class="section-title">'
-        '🏥 Nearby Hospital Finder'
-        '</div>',
-        unsafe_allow_html=True
-    )
-
-    st.write(
-        "Enter your city, area or PIN code to find nearby hospitals."
-    )
-
-    location = st.text_input(
-        "Enter Your Location",
-        placeholder="Example: Nagercoil, Tamil Nadu"
-    )
-
-    if st.button("🔍 Find Nearby Hospitals"):
-
-        if location.strip():
+        if city.strip():
 
             search_query = quote_plus(
-                "hospitals near " + location.strip()
+                "Kidney hospital nephrology hospital in " + city
             )
 
             maps_url = (
@@ -1020,64 +241,538 @@ elif st.session_state.page == "Hospital Finder":
                 + search_query
             )
 
-            st.session_state.hospital_url = maps_url
+            st.markdown(
+                f"[Open nearby hospitals in Google Maps]({maps_url})"
+            )
 
-            st.success(
-                "Hospital search is ready!"
+        else:
+            st.warning("Please enter your location.")
+
+
+# ==========================================================
+# 8. SIDEBAR NAVIGATION
+# ==========================================================
+
+st.sidebar.title("🩺 KidneyCare AI")
+
+st.sidebar.caption(
+    "AI-Based Kidney CT Classification System"
+)
+
+page = st.sidebar.radio(
+    "Navigation",
+    [
+        "Welcome",
+        "Patient Details",
+        "CT Image Analysis",
+        "Model Comparison",
+        "Assessment",
+        "Care Guidance",
+        "Hospital Finder"
+    ]
+)
+
+st.sidebar.divider()
+
+st.sidebar.info(
+    "This application provides AI-based image classification "
+    "for educational and research purposes."
+)
+
+
+# ==========================================================
+# 9. SESSION STATE
+# ==========================================================
+
+if "patient" not in st.session_state:
+    st.session_state.patient = {}
+
+if "results" not in st.session_state:
+    st.session_state.results = None
+
+if "uploaded_image" not in st.session_state:
+    st.session_state.uploaded_image = None
+
+
+# ==========================================================
+# 10. WELCOME PAGE
+# ==========================================================
+
+if page == "Welcome":
+
+    st.markdown(
+        '<div class="main-title">KidneyCare AI</div>',
+        unsafe_allow_html=True
+    )
+
+    st.markdown(
+        '<div class="subtitle">'
+        'AI-Powered Kidney CT Image Classification System'
+        '</div>',
+        unsafe_allow_html=True
+    )
+
+    st.write("")
+
+    st.image(
+        "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d",
+        use_container_width=True
+    )
+
+    st.markdown("## Welcome to KidneyCare AI")
+
+    st.write(
+        """
+        KidneyCare AI is an AI-based application designed to
+        classify kidney CT images using three trained deep
+        learning models.
+        """
+    )
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.markdown(
+            '<div class="info-card">'
+            '<h3>🧠 AI Classification</h3>'
+            '<p>Four-class kidney CT image classification.</p>'
+            '</div>',
+            unsafe_allow_html=True
+        )
+
+    with col2:
+        st.markdown(
+            '<div class="info-card">'
+            '<h3>📊 Model Comparison</h3>'
+            '<p>Compare predictions from three trained models.</p>'
+            '</div>',
+            unsafe_allow_html=True
+        )
+
+    with col3:
+        st.markdown(
+            '<div class="info-card">'
+            '<h3>🏥 Hospital Finder</h3>'
+            '<p>Find hospitals using your location.</p>'
+            '</div>',
+            unsafe_allow_html=True
+        )
+
+    st.info(
+        "Start with Patient Details, then upload a kidney CT image "
+        "for AI classification."
+    )
+
+
+# ==========================================================
+# 11. PATIENT DETAILS PAGE
+# ==========================================================
+
+elif page == "Patient Details":
+
+    st.title("👤 Patient Details")
+
+    st.write("Enter the patient information below.")
+
+    with st.form("patient_form"):
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+
+            name = st.text_input("Patient Name")
+
+            age = st.number_input(
+                "Age",
+                min_value=1,
+                max_value=120,
+                value=20
+            )
+
+            gender = st.selectbox(
+                "Gender",
+                ["Select", "Female", "Male", "Other"]
+            )
+
+            email = st.text_input("Email Address")
+
+        with col2:
+
+            phone = st.text_input("Phone Number")
+
+            city = st.text_input("City / Location")
+
+            symptoms = st.text_area(
+                "Symptoms",
+                placeholder="Enter any symptoms..."
+            )
+
+            diabetes = st.selectbox(
+                "Diabetes",
+                ["Select", "Yes", "No"]
+            )
+
+            other_diseases = st.text_area(
+                "Other Medical Conditions",
+                placeholder="Enter if any..."
+            )
+
+        submitted = st.form_submit_button(
+            "Save Patient Details"
+        )
+
+        if submitted:
+
+            if not name.strip():
+                st.error("Please enter the patient name.")
+
+            elif gender == "Select":
+                st.error("Please select gender.")
+
+            else:
+
+                st.session_state.patient = {
+                    "Name": name,
+                    "Age": age,
+                    "Gender": gender,
+                    "Email": email,
+                    "Phone": phone,
+                    "City": city,
+                    "Symptoms": symptoms,
+                    "Diabetes": diabetes,
+                    "Other Conditions": other_diseases
+                }
+
+                st.success("Patient details saved successfully!")
+
+
+# ==========================================================
+# 12. CT IMAGE ANALYSIS PAGE
+# ==========================================================
+
+elif page == "CT Image Analysis":
+
+    st.title("🖼️ Kidney CT Image Analysis")
+
+    st.write(
+        "Upload a kidney CT image in JPG, JPEG or PNG format."
+    )
+
+    uploaded_file = st.file_uploader(
+        "Upload CT Image",
+        type=["jpg", "jpeg", "png"]
+    )
+
+    if uploaded_file is not None:
+
+        try:
+
+            original_image, image_array = preprocess_image(
+                uploaded_file
+            )
+
+            st.image(
+                original_image,
+                caption="Uploaded Kidney CT Image",
+                width=400
+            )
+
+            st.success("Image uploaded successfully.")
+
+            if st.button("Analyze CT Image"):
+
+                if not st.session_state.patient:
+                    st.warning(
+                        "Please save Patient Details before analysis."
+                    )
+
+                else:
+
+                    with st.spinner(
+                        "Loading models and analyzing image..."
+                    ):
+
+                        models, error = load_models()
+
+                        if error:
+                            st.error(
+                                "Unable to load AI models. "
+                                "Please check the Hugging Face repository "
+                                "and Streamlit Secrets."
+                            )
+
+                            st.code(error)
+
+                        else:
+
+                            try:
+
+                                all_results = []
+
+                                for index, model in enumerate(models):
+
+                                    predicted_class, confidence, probabilities = (
+                                        get_prediction(
+                                            model,
+                                            image_array
+                                        )
+                                    )
+
+                                    all_results.append({
+                                        "Model": f"Model {index + 1}",
+                                        "Prediction": predicted_class,
+                                        "Confidence": round(confidence, 2),
+                                        "Probabilities": probabilities
+                                    })
+
+                                st.session_state.results = all_results
+
+                                st.session_state.uploaded_image = original_image
+
+                                st.success(
+                                    "CT image analysis completed!"
+                                )
+
+                                st.rerun()
+
+                            except Exception as error:
+                                st.error(
+                                    "Prediction failed. "
+                                    "Please check model compatibility."
+                                )
+                                st.exception(error)
+
+        except Exception as error:
+            st.error("Unable to process the uploaded image.")
+            st.exception(error)
+
+
+# ==========================================================
+# 13. MODEL COMPARISON PAGE
+# ==========================================================
+
+elif page == "Model Comparison":
+
+    st.title("📊 Three Model Comparison")
+
+    results = st.session_state.results
+
+    if results is None:
+
+        st.info(
+            "Please upload and analyze a CT image first."
+        )
+
+    else:
+
+        st.write(
+            "The following results are generated by the three trained models."
+        )
+
+        comparison_data = []
+
+        for result in results:
+
+            comparison_data.append({
+                "Model": result["Model"],
+                "Predicted Class": result["Prediction"],
+                "Confidence (%)": result["Confidence"]
+            })
+
+        df = pd.DataFrame(comparison_data)
+
+        st.dataframe(
+            df,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.subheader("Individual Model Predictions")
+
+        for result in results:
+
+            with st.expander(result["Model"]):
+
+                st.write(
+                    "**Predicted Class:**",
+                    result["Prediction"]
+                )
+
+                st.write(
+                    "**Confidence:**",
+                    f'{result["Confidence"]:.2f}%'
+                )
+
+                probability_df = pd.DataFrame({
+                    "Class": CLASS_NAMES,
+                    "Probability (%)": (
+                        result["Probabilities"] * 100
+                    ).round(2)
+                })
+
+                st.bar_chart(
+                    probability_df.set_index("Class")
+                )
+
+
+# ==========================================================
+# 14. FINAL ASSESSMENT - MAJORITY VOTING
+# ==========================================================
+
+elif page == "Assessment":
+
+    st.title("📋 AI Assessment Result")
+
+    results = st.session_state.results
+
+    if results is None:
+
+        st.info(
+            "Please complete CT Image Analysis first."
+        )
+
+    else:
+
+        predictions = [
+            result["Prediction"] for result in results
+        ]
+
+        prediction_counts = {}
+
+        for prediction in predictions:
+
+            prediction_counts[prediction] = (
+                prediction_counts.get(prediction, 0) + 1
+            )
+
+        highest_votes = max(prediction_counts.values())
+
+        winning_classes = [
+            class_name
+            for class_name, count in prediction_counts.items()
+            if count == highest_votes
+        ]
+
+        st.subheader("Individual Model Results")
+
+        for result in results:
+
+            st.write(
+                f'**{result["Model"]}:** {result["Prediction"]} '
+                f'({result["Confidence"]:.2f}%)'
+            )
+
+        st.divider()
+
+        st.subheader("Majority Voting Result")
+
+        if highest_votes >= 2:
+
+            final_class = winning_classes[0]
+
+            st.markdown(
+                f"""
+                <div class="result-card">
+                    <h2>Final Classification: {final_class}</h2>
+                    <h3>{highest_votes} out of 3 models agree</h3>
+                    <p>Majority voting result based on model predictions.</p>
+                </div>
+                """,
+                unsafe_allow_html=True
             )
 
         else:
 
             st.warning(
-                "Please enter your location."
+                "No majority consensus. All three models predicted "
+                "different classes. Please seek professional medical "
+                "interpretation."
             )
 
-    if st.session_state.get("hospital_url"):
+        st.caption(
+            "The displayed confidence is the model's prediction "
+            "confidence, not a measure of clinical accuracy."
+        )
+
+        st.divider()
+
+        st.subheader("Patient Information")
+
+        if st.session_state.patient:
+
+            st.dataframe(
+                pd.DataFrame(
+                    list(st.session_state.patient.items()),
+                    columns=["Field", "Information"]
+                ),
+                use_container_width=True,
+                hide_index=True
+            )
 
         st.markdown(
-            "### 📍 Hospitals Near Your Location"
+            """
+            <div class="warning-card">
+            <b>Medical Information Notice</b><br>
+            This AI result is only a research-based image classification.
+            It is not a medical diagnosis. Consult a qualified doctor
+            or radiologist for clinical interpretation.
+            </div>
+            """,
+            unsafe_allow_html=True
         )
 
-        st.link_button(
-            "Open Nearby Hospitals in Google Maps",
-            st.session_state.hospital_url,
-            use_container_width=True
-        )
 
-        components.iframe(
-            st.session_state.hospital_url,
-            height=450,
-            scrolling=True
-        )
+# ==========================================================
+# 15. CARE GUIDANCE PAGE
+# ==========================================================
 
-    st.caption(
-        "Hospital results are provided by Google Maps. "
-        "Please verify hospital services and availability."
+elif page == "Care Guidance":
+
+    st.title("💚 Kidney Care Guidance")
+
+    st.write(
+        "General kidney health information:"
     )
 
-    st.divider()
+    st.markdown("""
+    - Maintain adequate hydration as advised by your doctor.
+    - Follow a balanced and healthy diet.
+    - Monitor blood pressure regularly.
+    - Manage diabetes with medical guidance.
+    - Avoid taking medicines without medical advice.
+    - Attend regular medical check-ups.
+    - Consult a nephrologist for kidney-related concerns.
+    """)
 
-    if st.button("← Back to Welcome Page"):
+    st.warning(
+        "Care guidance is general information. Treatment and diet "
+        "must be decided by a qualified healthcare professional."
+    )
 
-        st.session_state.page = "Welcome"
-        st.rerun()
+
+# ==========================================================
+# 16. HOSPITAL FINDER PAGE
+# ==========================================================
+
+elif page == "Hospital Finder":
+
+    st.title("🏥 Healthcare & Hospital Finder")
+
+    hospital_finder()
 
 
-# =====================================================
-# 16. FOOTER
-# =====================================================
+# ==========================================================
+# 17. FOOTER
+# ==========================================================
 
-st.markdown("---")
+st.divider()
 
 st.markdown(
     """
-    <div style="text-align:center;color:#526D82;">
-        <b>KidneyCare AI</b><br>
-        AI Powered Kidney CT Classification System<br>
-        Developed using Python, TensorFlow and Streamlit
-        <br><br>
-        © 2026 KidneyCare AI
-    </div>
+    <center>
+    <p>© 2026 KidneyCare AI | AI-Based Kidney CT Classification</p>
+    <p>For educational and research purposes only.</p>
+    </center>
     """,
     unsafe_allow_html=True
 )
