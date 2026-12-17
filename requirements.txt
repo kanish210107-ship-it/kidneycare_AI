@@ -1,7 +1,9 @@
 
 streamlit
-tensorflow==2.16.2
-numpy<2
-pillow
+tensorflow
 huggingface_hub
+pillow
+numpy
+pandas
 reportlab
+openai
