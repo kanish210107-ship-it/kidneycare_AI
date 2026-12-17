@@ -3226,7 +3226,7 @@ def render_patient_history():
     st.divider()
 
     st.warning(
-        """
+        """,
         Medical Information Notice:
 
         This page stores values entered
