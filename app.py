@@ -1,15 +1,18 @@
 
+import os
+
+os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
+
 import streamlit as st
 import numpy as np
-os.environ["TF_CPP_MIN_LOG_LEVEL"] = "2"
 import pandas as pd
 import tensorflow as tf
 from PIL import Image
 from huggingface_hub import hf_hub_download
 from urllib.parse import quote_plus
-import os
 import json
 import streamlit.components.v1 as components
+
 
 # =====================================================
 # 1. PAGE CONFIGURATION
