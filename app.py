@@ -20,7 +20,7 @@ st.set_page_config(
 # MODEL CONFIGURATION
 # =====================================================
 
-REPO_ID = "kanish210107/kidneycare-models"
+REPO_ID = "kanishka210107/kidneycare-models"
 
 MODEL_FILES = [
     "CT_kidney_classification(1).h5",
