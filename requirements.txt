@@ -1,9 +1,8 @@
 
-streamlit
-tensorflow
-huggingface_hub
-pillow
-numpy
+streamlit==1.41.1
+tensorflow==2.15.1
+numpy<2
 pandas
-reportlab
-openai
+Pillow
+huggingface_hub
+h5py
