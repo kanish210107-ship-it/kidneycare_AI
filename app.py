@@ -24,7 +24,6 @@ st.set_page_config(
 # MODEL CONFIGURATION
 # =====================================================
 
-# Verify this is your exact Hugging Face repository ID.
 REPO_ID = "kanishka210107/kidneycare-models"
 
 MODEL_FILES = [
@@ -46,7 +45,7 @@ IMAGE_SIZE = (224, 224)
 st.markdown("""
 <style>
 
-/* MAIN APPLICATION */
+/* MAIN BACKGROUND */
 
 .stApp {
     background-color: #F5F8FC !important;
@@ -62,25 +61,12 @@ st.markdown("""
 
 [data-testid="stSidebar"] {
     background-color: #EAF1F8 !important;
-    min-width: 260px;
 }
 
-[data-testid="stSidebar"] * {
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] p {
     color: #173B5B !important;
-}
-
-/* SIDEBAR BUTTONS */
-
-[data-testid="stSidebar"] .stButton button {
-    background-color: #FFFFFF !important;
-    color: #173B5B !important;
-    border: 1px solid #DCE5EF !important;
-    border-radius: 9px !important;
-}
-
-[data-testid="stSidebar"] .stButton button:hover {
-    background-color: #DDF3F0 !important;
-    border-color: #087F83 !important;
 }
 
 /* HEADINGS */
@@ -97,25 +83,96 @@ h1, h2, h3, h4, h5, h6 {
     color: #34495E !important;
 }
 
-/* HERO SECTION */
+/* WIDGET LABELS */
 
-.hero {
-    background: linear-gradient(120deg, #DDEBF7, #DDF3F0);
-    padding: 42px 25px;
-    border-radius: 20px;
-    text-align: center;
-    margin-bottom: 25px;
-    border: 1px solid #D5E6EC;
+[data-testid="stWidgetLabel"] p,
+[data-testid="stWidgetLabel"] label,
+.stTextInput label,
+.stTextArea label,
+.stNumberInput label,
+.stSelectbox label {
+    color: #26374A !important;
+    -webkit-text-fill-color: #26374A !important;
+    opacity: 1 !important;
+    font-weight: 500 !important;
 }
 
-.hero h1 {
-    color: #173B5B !important;
-    font-size: 42px;
+/* TEXT INPUT */
+
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea,
+[data-testid="stNumberInput"] input,
+[data-baseweb="input"] input,
+[data-baseweb="textarea"] textarea {
+    background-color: #FFFFFF !important;
+    color: #26374A !important;
+    -webkit-text-fill-color: #26374A !important;
+    opacity: 1 !important;
+    caret-color: #087F83 !important;
+    border: 1px solid #C8D5E2 !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
 }
 
-.hero p {
-    color: #456078 !important;
-    font-size: 17px;
+/* PLACEHOLDER TEXT */
+
+[data-testid="stTextInput"] input::placeholder,
+[data-testid="stTextArea"] textarea::placeholder,
+[data-baseweb="input"] input::placeholder,
+[data-baseweb="textarea"] textarea::placeholder {
+    color: #8996A5 !important;
+    -webkit-text-fill-color: #8996A5 !important;
+    opacity: 1 !important;
+}
+
+/* BROWSER AUTOFILL */
+
+[data-testid="stTextInput"] input:-webkit-autofill,
+[data-testid="stTextInput"] input:-webkit-autofill:hover,
+[data-testid="stTextInput"] input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+    -webkit-text-fill-color: #26374A !important;
+}
+
+/* SELECT BOX */
+
+[data-testid="stSelectbox"] [data-baseweb="select"] > div {
+    background-color: #FFFFFF !important;
+    color: #26374A !important;
+    border: 1px solid #C8D5E2 !important;
+    box-shadow: none !important;
+}
+
+[data-testid="stSelectbox"] [data-baseweb="select"] * {
+    color: #26374A !important;
+    -webkit-text-fill-color: #26374A !important;
+}
+
+/* DROPDOWN MENU */
+
+[data-baseweb="popover"],
+[data-baseweb="menu"] {
+    background-color: #FFFFFF !important;
+}
+
+[data-baseweb="menu"] * {
+    color: #26374A !important;
+}
+
+/* NUMBER INPUT BUTTONS */
+
+[data-testid="stNumberInput"] button {
+    background-color: #FFFFFF !important;
+    color: #26374A !important;
+}
+
+/* FORM */
+
+[data-testid="stForm"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #DCE5EF !important;
+    border-radius: 14px !important;
+    padding: 20px !important;
 }
 
 /* CARDS */
@@ -134,88 +191,30 @@ h1, h2, h3, h4, h5, h6 {
     color: #087F83 !important;
 }
 
-.card h2,
-.card h4,
 .card p,
-.card li,
-.card b,
-.card strong {
+.card h2,
+.card li {
     color: #26374A !important;
 }
 
-/* INPUT BOXES */
+/* HERO */
 
-.stTextInput input,
-.stTextArea textarea,
-.stNumberInput input,
-.stDateInput input {
-    background-color: #FFFFFF !important;
-    color: #26374A !important;
-    -webkit-text-fill-color: #26374A !important;
-    border: 1px solid #D5DEE8 !important;
-    border-radius: 9px !important;
-    box-shadow: none !important;
-    caret-color: #087F83 !important;
+.hero {
+    background: linear-gradient(120deg, #DDEBF7, #DDF3F0);
+    padding: 40px 25px;
+    border-radius: 20px;
+    text-align: center;
+    margin-bottom: 25px;
 }
 
-/* INPUT PLACEHOLDER */
-
-.stTextInput input::placeholder,
-.stTextArea textarea::placeholder {
-    color: #8996A5 !important;
-    -webkit-text-fill-color: #8996A5 !important;
-    opacity: 1 !important;
+.hero h1 {
+    color: #173B5B !important;
+    font-size: 40px;
 }
 
-/* BROWSER AUTOFILL */
-
-.stTextInput input:-webkit-autofill,
-.stTextInput input:-webkit-autofill:hover,
-.stTextInput input:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
-    -webkit-text-fill-color: #26374A !important;
-}
-
-/* SELECT BOX */
-
-div[data-baseweb="select"] > div {
-    background-color: #FFFFFF !important;
-    color: #26374A !important;
-    border: 1px solid #D5DEE8 !important;
-    box-shadow: none !important;
-}
-
-div[data-baseweb="select"] input {
-    background-color: #FFFFFF !important;
-    color: #26374A !important;
-    -webkit-text-fill-color: #26374A !important;
-}
-
-/* DROPDOWN MENU */
-
-[data-baseweb="popover"],
-[data-baseweb="menu"] {
-    background-color: #FFFFFF !important;
-}
-
-[data-baseweb="menu"] * {
-    color: #26374A !important;
-}
-
-/* NUMBER INPUT BUTTONS */
-
-.stNumberInput button {
-    background-color: #FFFFFF !important;
-    color: #26374A !important;
-}
-
-/* FORM */
-
-[data-testid="stForm"] {
-    background-color: #FFFFFF !important;
-    border: 1px solid #DCE5EF !important;
-    border-radius: 14px !important;
-    padding: 20px !important;
+.hero p {
+    color: #456078 !important;
+    font-size: 17px;
 }
 
 /* BUTTONS */
@@ -244,7 +243,6 @@ div[data-baseweb="select"] input {
 
 [data-testid="stFileUploader"] {
     background-color: #FFFFFF !important;
-    color: #26374A !important;
     border: 1px dashed #B9CAD9 !important;
     border-radius: 12px !important;
     padding: 12px !important;
@@ -295,7 +293,6 @@ defaults = {
 }
 
 for key, value in defaults.items():
-
     if key not in st.session_state:
         st.session_state[key] = value
 
@@ -316,13 +313,12 @@ pages = [
 
 
 def navigate(page):
-
     st.session_state.page = page
     st.rerun()
 
 
 # =====================================================
-# LOAD THREE TRAINED MODELS
+# LOAD MODELS
 # =====================================================
 
 @st.cache_resource
@@ -330,7 +326,7 @@ def load_models():
 
     token = st.secrets["HF_TOKEN"]
 
-    loaded_models = []
+    models = []
 
     for filename in MODEL_FILES:
 
@@ -346,13 +342,13 @@ def load_models():
             compile=False
         )
 
-        loaded_models.append(model)
+        models.append(model)
 
-    return loaded_models
+    return models
 
 
 # =====================================================
-# MODEL PREDICTION
+# PREDICTION
 # =====================================================
 
 def predict_models(image):
@@ -365,13 +361,9 @@ def predict_models(image):
         dtype=np.float32
     )
 
-    # Must match training preprocessing.
+    # Must match your training preprocessing.
     image_array = image_array / 255.0
-
-    image_array = np.expand_dims(
-        image_array,
-        axis=0
-    )
+    image_array = np.expand_dims(image_array, axis=0)
 
     models = load_models()
 
@@ -387,10 +379,8 @@ def predict_models(image):
         output = np.asarray(output).reshape(-1)
 
         if len(output) != len(CLASS_NAMES):
-
             raise ValueError(
-                f"Model {index + 1} returned "
-                f"{len(output)} outputs. "
+                f"Model {index + 1} returned {len(output)} outputs. "
                 f"Expected {len(CLASS_NAMES)}."
             )
 
@@ -403,8 +393,7 @@ def predict_models(image):
         })
 
     votes = [
-        result["condition"]
-        for result in results
+        item["condition"] for item in results
     ]
 
     counts = {
@@ -415,14 +404,12 @@ def predict_models(image):
     maximum_votes = max(counts.values())
 
     winners = [
-        name
-        for name, count in counts.items()
+        name for name, count in counts.items()
         if count == maximum_votes
     ]
 
     final_result = (
-        winners[0]
-        if len(winners) == 1
+        winners[0] if len(winners) == 1
         else "No consensus"
     )
 
@@ -436,9 +423,7 @@ def predict_models(image):
 with st.sidebar:
 
     st.markdown("## 🩺 KidneyCare AI")
-
     st.caption("Your Kidney Health Companion")
-
     st.divider()
 
     for item in pages:
@@ -448,13 +433,11 @@ with st.sidebar:
             key="nav_" + item,
             use_container_width=True
         ):
-
             navigate(item)
 
     st.divider()
 
     if st.session_state.patient:
-
         st.success(
             "Patient: " +
             st.session_state.patient.get("name", "")
@@ -468,7 +451,7 @@ page = st.session_state.page
 
 
 # =====================================================
-# 1. WELCOME PAGE
+# 1. WELCOME
 # =====================================================
 
 if page == "Welcome":
@@ -483,15 +466,14 @@ if page == "Welcome":
 
     st.title("Welcome to KidneyCare AI")
 
-    st.write("""
-    Explore kidney health awareness and use our AI-assisted
-    platform to classify kidney CT images.
-    """)
+    st.write(
+        "Explore kidney health awareness and use our "
+        "AI-assisted platform to classify kidney CT images."
+    )
 
     c1, c2, c3 = st.columns(3)
 
     with c1:
-
         st.markdown("""
         <div class="card">
             <h3>🪨 Kidney Stones</h3>
@@ -500,7 +482,6 @@ if page == "Welcome":
         """, unsafe_allow_html=True)
 
     with c2:
-
         st.markdown("""
         <div class="card">
             <h3>🫧 Kidney Cysts</h3>
@@ -509,7 +490,6 @@ if page == "Welcome":
         """, unsafe_allow_html=True)
 
     with c3:
-
         st.markdown("""
         <div class="card">
             <h3>🔬 Kidney Tumors</h3>
@@ -521,11 +501,7 @@ if page == "Welcome":
         "This is an educational prototype, not a medical diagnosis."
     )
 
-    if st.button(
-        "Get Started →",
-        use_container_width=True
-    ):
-
+    if st.button("Get Started →", use_container_width=True):
         navigate("Patient Details")
 
 
@@ -536,24 +512,19 @@ if page == "Welcome":
 elif page == "Patient Details":
 
     st.title("Patient Details")
-
     st.write("Enter your basic information.")
 
     old = st.session_state.patient
 
     gender_options = [
-        "Select",
-        "Female",
-        "Male",
-        "Other"
+        "Select", "Female", "Male", "Other"
     ]
 
-    current_gender = old.get("gender", "Select")
+    old_gender = old.get("gender", "Select")
 
     gender_index = (
-        gender_options.index(current_gender)
-        if current_gender in gender_options
-        else 0
+        gender_options.index(old_gender)
+        if old_gender in gender_options else 0
     )
 
     with st.form("patient_form"):
@@ -586,19 +557,19 @@ elif page == "Patient Details":
             email = st.text_input(
                 "Email Address",
                 value=old.get("email", ""),
-                placeholder="Enter email address"
+                placeholder="Enter your email address"
             )
 
             phone = st.text_input(
                 "Phone Number",
                 value=old.get("phone", ""),
-                placeholder="Enter phone number"
+                placeholder="Enter your phone number"
             )
 
             city = st.text_input(
                 "City / PIN Code",
                 value=old.get("city", ""),
-                placeholder="Enter your city"
+                placeholder="Enter your city or PIN code"
             )
 
         symptoms = st.text_area(
@@ -614,15 +585,9 @@ elif page == "Patient Details":
 
     if submitted:
 
-        if (
-            not name.strip()
-            or gender == "Select"
-            or not city.strip()
-        ):
+        if not name.strip() or gender == "Select" or not city.strip():
 
-            st.error(
-                "Please enter name, gender and city."
-            )
+            st.error("Please enter name, gender and city.")
 
         elif email and "@" not in email:
 
@@ -641,7 +606,6 @@ elif page == "Patient Details":
             }
 
             st.success("Patient details saved.")
-
             navigate("CT Scan Upload")
 
 
@@ -659,8 +623,7 @@ elif page == "CT Scan Upload":
 
     uploaded = st.file_uploader(
         "Choose CT image",
-        type=["png", "jpg", "jpeg"],
-        key="ct_uploader"
+        type=["png", "jpg", "jpeg"]
     )
 
     if uploaded:
@@ -679,7 +642,6 @@ elif page == "CT Scan Upload":
         left, center, right = st.columns([1, 2, 1])
 
         with center:
-
             st.image(
                 image,
                 caption="Uploaded CT Image",
@@ -689,7 +651,6 @@ elif page == "CT Scan Upload":
         st.success("Image uploaded successfully.")
 
         if st.button("Continue to Model Analysis →"):
-
             navigate("Model Analysis")
 
 
@@ -717,7 +678,6 @@ elif page == "Model Analysis":
         left, center, right = st.columns([1, 2, 1])
 
         with center:
-
             st.image(
                 st.session_state.scan_image,
                 caption="Uploaded CT Image",
@@ -731,9 +691,7 @@ elif page == "Model Analysis":
 
             try:
 
-                with st.spinner(
-                    "Loading models and analyzing CT image..."
-                ):
+                with st.spinner("Analyzing CT image using three models..."):
 
                     results, final_result, counts = predict_models(
                         st.session_state.scan_image
@@ -743,20 +701,16 @@ elif page == "Model Analysis":
                 st.session_state.prediction = final_result
                 st.session_state.model_votes = counts
 
-                st.success(
-                    "All three models completed successfully!"
-                )
+                st.success("All three models completed successfully!")
 
             except Exception as e:
 
                 st.error("Model prediction failed.")
-
                 st.exception(e)
 
         if st.session_state.model_results:
 
             st.divider()
-
             st.subheader("Three Model Comparison")
 
             cols = st.columns(3)
@@ -779,14 +733,12 @@ elif page == "Model Analysis":
                     )
 
             st.divider()
-
             st.subheader("Final Classification Result")
 
             if st.session_state.prediction == "No consensus":
 
                 st.warning(
-                    "The three models disagree. "
-                    "No majority result is available."
+                    "The three models disagree. No majority result is available."
                 )
 
             else:
@@ -798,15 +750,10 @@ elif page == "Model Analysis":
 
             st.subheader("Model Voting Details")
 
-            for condition, votes in (
-                st.session_state.model_votes.items()
-            ):
+            for condition, votes in st.session_state.model_votes.items():
 
                 if votes > 0:
-
-                    st.write(
-                        f"**{condition}:** {votes} model(s)"
-                    )
+                    st.write(f"**{condition}:** {votes} model(s)")
 
             st.caption(
                 "Raw output scores are not verified accuracy or "
@@ -814,7 +761,6 @@ elif page == "Model Analysis":
             )
 
             if st.button("Continue to Assessment →"):
-
                 navigate("Assessment")
 
 
@@ -828,9 +774,7 @@ elif page == "Assessment":
 
     if not st.session_state.prediction:
 
-        st.warning(
-            "Please complete model analysis first."
-        )
+        st.warning("Please complete model analysis first.")
 
         if st.button("Go to Model Analysis"):
             navigate("Model Analysis")
@@ -840,16 +784,9 @@ elif page == "Assessment":
         result = st.session_state.prediction
 
         if result == "No consensus":
-
-            st.warning(
-                "The models did not reach a majority agreement."
-            )
-
+            st.warning("The models did not reach a majority agreement.")
         else:
-
-            st.success(
-                f"Classification Result: {result}"
-            )
+            st.success(f"Classification Result: {result}")
 
         st.markdown("""
         <div class="card">
@@ -866,7 +803,6 @@ elif page == "Assessment":
         )
 
         if st.button("Continue to Care Guidance →"):
-
             navigate("Care Guidance")
 
 
@@ -913,12 +849,8 @@ elif page == "Care Guidance":
 
     for tip in guidance.get(
         result,
-        [
-            "The models did not reach agreement. "
-            "Consult a specialist for further assessment."
-        ]
+        ["The models did not reach agreement. Consult a specialist."]
     ):
-
         st.markdown("- " + tip)
 
     st.markdown("""
@@ -940,7 +872,6 @@ elif page == "Care Guidance":
     )
 
     if st.button("Find Hospitals →"):
-
         navigate("Hospital Finder")
 
 
@@ -952,10 +883,7 @@ elif page == "Hospital Finder":
 
     st.title("Find Nearby Hospitals")
 
-    default_city = st.session_state.patient.get(
-        "city",
-        ""
-    )
+    default_city = st.session_state.patient.get("city", "")
 
     city = st.text_input(
         "Enter City / Area / PIN Code",
@@ -987,7 +915,6 @@ elif page == "Hospital Finder":
             )
 
         else:
-
             st.error("Please enter a city.")
 
     st.info(
