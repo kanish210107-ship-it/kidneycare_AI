@@ -4,3 +4,4 @@ tensorflow==2.16.2
 numpy<2
 pillow
 huggingface_hub
+reportlab
