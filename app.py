@@ -3226,8 +3226,16 @@ def render_patient_history():
     st.divider()
 
     st.warning(
-        """,
-        Medical Information Notice:
+    """
+    Medical Information Notice:
+
+    This AI system provides kidney CT image classification
+    only. It does not provide medical diagnosis.
+
+    Please consult a qualified doctor or radiologist
+    for medical advice.
+    """
+)
 
         This page stores values entered
 # ==========================================================
