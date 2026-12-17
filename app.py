@@ -2806,6 +2806,7 @@ def render_education_studio():
 
 # ===================== END OF PART 5 ======================
 
+
 # ==========================================================
 # PART 6 - PATIENT HISTORY & MEDICAL RECORDS
 # ==========================================================
@@ -3226,18 +3227,24 @@ def render_patient_history():
     st.divider()
 
     st.warning(
-    """
-    Medical Information Notice:
+        """
+        Medical Information Notice:
 
-    This AI system provides kidney CT image classification
-    only. It does not provide medical diagnosis.
+        This page stores values entered by the patient.
+        It does not interpret laboratory results or determine
+        whether a result is normal or abnormal.
 
-    Please consult a qualified doctor or radiologist
-    for medical advice.
-    """
-)
+        Always discuss medical reports with your doctor.
+        """
+    )
 
-        This page stores values entered
+    st.caption(
+        "KidneyCare AI | Patient History Management"
+    )
+
+
+# ===================== END OF PART 6 ======================
+
 # ==========================================================
 # PART 7 - HOSPITAL DIRECTORY & HEALTHCARE FINDER
 # ==========================================================
