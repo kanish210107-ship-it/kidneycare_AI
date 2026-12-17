@@ -1,13 +1,2 @@
 streamlit
-tensorflow==2.16.2
-numpy<2
 pillow
-pandas
-huggingface_hub
-reportlab
-pypdf
-sentence-transformers
-faiss-cpu
-groq
-gTTS
-matplotlib
