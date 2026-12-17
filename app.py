@@ -3245,6 +3245,7 @@ def render_patient_history():
 
 # ===================== END OF PART 6 ======================
 
+
 # ==========================================================
 # PART 7 - HOSPITAL DIRECTORY & HEALTHCARE FINDER
 # ==========================================================
@@ -3324,25 +3325,22 @@ def render_hospital_search_card(
     )
 
     st.markdown(
-       
-html_content = f'''
-<div style="background-color: #F0F7FA;
-            padding: 20px;
-            border-radius: 12px;
-            margin-bottom: 12px;
-            border-left: 5px solid #1686A0;">
-
-    <h4 style="color: #123B5D;">🏥 {hospital_type}</h4>
-
-    <p style="color: #173B50;">
-        Search healthcare facilities near {location}.
-    </p>
-
-</div>
-'''
-
-st.markdown(html_content, unsafe_allow_html=True)
- ,
+        f"""
+        <div style="
+            background:#F0F7FA;
+            padding:20px;
+            border-radius:12px;
+            margin-bottom:12px;
+            border-left:5px solid #1686A0;
+        ">
+            <h4 style="color:#123B5D;">
+                🏥 {hospital_type}
+            </h4>
+            <p style="color:#173B50;">
+                Search healthcare facilities near {location}.
+            </p>
+        </div>
+        """,
         unsafe_allow_html=True
     )
 
@@ -3627,6 +3625,7 @@ def render_hospital_directory():
 
 
 # ===================== END OF PART 7 ======================
+
  by the patient.
         It does not interpret laboratory results or determine
         whether a result is normal or abnormal.
