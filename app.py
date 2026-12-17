@@ -40,40 +40,107 @@ st.markdown("""
 <style>
 
 .stApp {
-    background-color: #f4f8fc;
-    color: #243746;
+    background-color: #f4f8fc !important;
+    color: #243746 !important;
     overflow-x: hidden;
 }
 
-h1, h2, h3 {
+.stApp h1,
+.stApp h2,
+.stApp h3,
+.stApp h4 {
     color: #087f83 !important;
 }
 
-p, label, span {
+.stApp p,
+.stApp label,
+.stApp span,
+.stApp li {
     color: #243746;
 }
+
+/* SIDEBAR */
+
+[data-testid="stSidebar"] {
+    background-color: #ffffff !important;
+    min-width: 260px;
+}
+
+[data-testid="stSidebar"] > div:first-child {
+    background-color: #ffffff !important;
+}
+
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3,
+[data-testid="stSidebar"] h4,
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] label,
+[data-testid="stSidebar"] span,
+[data-testid="stSidebar"] div,
+[data-testid="stSidebar"] li {
+    color: #243746 !important;
+    opacity: 1 !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label,
+[data-testid="stSidebar"] [data-testid="stRadio"] p {
+    color: #243746 !important;
+    opacity: 1 !important;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] {
+    gap: 8px;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] label {
+    background-color: transparent !important;
+}
+
+/* INPUT FIELDS */
 
 [data-testid="stTextInput"] input,
 [data-testid="stNumberInput"] input,
 [data-testid="stTextArea"] textarea {
-    background-color: white !important;
+    background-color: #ffffff !important;
+    color: #243746 !important;
+    border: 1px solid #cbd5df !important;
+}
+
+[data-testid="stTextInput"] input::placeholder,
+[data-testid="stTextArea"] textarea::placeholder {
+    color: #667788 !important;
+    opacity: 1 !important;
+}
+
+/* SELECT BOX */
+
+[data-testid="stSelectbox"] div {
     color: #243746 !important;
 }
 
-[data-testid="stSelectbox"] {
-    width: 100%;
-}
+/* FILE UPLOADER */
 
 [data-testid="stFileUploader"] {
-    background-color: white;
+    background-color: #ffffff !important;
+    color: #243746 !important;
     border-radius: 12px;
     padding: 12px;
 }
 
+/* METRICS */
+
 [data-testid="stMetricValue"] {
     font-size: 22px !important;
     overflow-wrap: anywhere;
+    color: #243746 !important;
 }
+
+[data-testid="stMetricLabel"] {
+    color: #243746 !important;
+}
+
+/* RESPONSIVE */
 
 [data-testid="stHorizontalBlock"] {
     flex-wrap: wrap;
@@ -83,25 +150,69 @@ p, label, span {
     overflow-wrap: anywhere;
 }
 
+/* CARDS */
+
 .card {
-    background-color: white;
+    background-color: #ffffff !important;
+    color: #243746 !important;
     padding: 22px;
     border-radius: 15px;
     border: 1px solid #dce5ed;
     margin-bottom: 15px;
 }
 
+.card h2,
+.card h3,
+.card p {
+    color: #243746 !important;
+}
+
+/* BUTTONS */
+
 .stButton button {
-    background-color: #087f83;
-    color: white;
+    background-color: #087f83 !important;
+    color: #ffffff !important;
     border-radius: 8px;
     border: none;
     padding: 10px 20px;
 }
 
+.stButton button p {
+    color: #ffffff !important;
+}
+
 .stButton button:hover {
-    background-color: #06676a;
-    color: white;
+    background-color: #06676a !important;
+    color: #ffffff !important;
+}
+
+/* EXPANDER */
+
+[data-testid="stExpander"] {
+    background-color: #ffffff !important;
+    border: 1px solid #dce5ed !important;
+}
+
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary p {
+    color: #243746 !important;
+}
+
+/* CAPTIONS */
+
+[data-testid="stCaptionContainer"] {
+    color: #536575 !important;
+}
+
+/* DROPDOWN */
+
+[data-baseweb="popover"],
+[data-baseweb="menu"] {
+    background-color: #ffffff !important;
+}
+
+[data-baseweb="menu"] * {
+    color: #243746 !important;
 }
 
 </style>
@@ -133,10 +244,44 @@ DB_NAME = "kidneycare.db"
 
 
 # ==================================================
+# PAGE NAVIGATION
+# ==================================================
+
+PAGES = [
+    "Welcome",
+    "Patient Details",
+    "CT Scan Upload",
+    "Model Analysis",
+    "Assessment",
+    "Care Guidance",
+    "Hospital Finder",
+    "Prediction History",
+    "PDF Report",
+    "Scan Comparison",
+    "Dashboard Analytics",
+    "KidneyCare Chatbot"
+]
+
+
+def go_to_next_page():
+
+    current_index = PAGES.index(
+        st.session_state.navigation
+    )
+
+    if current_index < len(PAGES) - 1:
+
+        st.session_state.navigation = PAGES[
+            current_index + 1
+        ]
+
+
+# ==================================================
 # DATABASE
 # ==================================================
 
 def get_connection():
+
     return sqlite3.connect(DB_NAME)
 
 
@@ -269,12 +414,14 @@ defaults = {
     "model_results": [],
     "majority_result": None,
     "saved_record_id": None,
-    "chat_messages": []
+    "chat_messages": [],
+    "navigation": "Welcome"
 }
 
 for key, value in defaults.items():
 
     if key not in st.session_state:
+
         st.session_state[key] = value
 
 
@@ -343,6 +490,7 @@ def predict_models(image):
         ).flatten()
 
         if len(prediction) != len(CLASS_NAMES):
+
             raise ValueError(
                 "Model output does not match the 4 configured classes."
             )
@@ -352,9 +500,15 @@ def predict_models(image):
         )
 
         results.append({
+
             "model": f"Model {index + 1}",
+
             "prediction": CLASS_NAMES[predicted_index],
-            "score": float(prediction[predicted_index])
+
+            "score": float(
+                prediction[predicted_index]
+            )
+
         })
 
     return results
@@ -390,7 +544,10 @@ def create_pdf(record):
     story = []
 
     story.append(
-        Paragraph("KidneyCare AI Report", title_style)
+        Paragraph(
+            "KidneyCare AI Report",
+            title_style
+        )
     )
 
     story.append(Spacer(1, 20))
@@ -447,7 +604,10 @@ def create_pdf(record):
     story.append(Spacer(1, 20))
 
     story.append(
-        Paragraph("Individual Model Results", styles["Heading2"])
+        Paragraph(
+            "Individual Model Results",
+            styles["Heading2"]
+        )
     )
 
     results = json.loads(model_results)
@@ -526,20 +686,8 @@ st.sidebar.title("KidneyCare AI")
 
 page = st.sidebar.radio(
     "Navigation",
-    [
-        "Welcome",
-        "Patient Details",
-        "CT Scan Upload",
-        "Model Analysis",
-        "Assessment",
-        "Care Guidance",
-        "Hospital Finder",
-        "Prediction History",
-        "PDF Report",
-        "Scan Comparison",
-        "Dashboard Analytics",
-        "KidneyCare Chatbot"
-    ]
+    PAGES,
+    key="navigation"
 )
 
 
@@ -1344,6 +1492,48 @@ elif page == "KidneyCare Chatbot":
         st.session_state.chat_messages = []
 
         st.rerun()
+
+
+# ==================================================
+# NEXT BUTTON - ALL PAGES
+# ==================================================
+
+st.divider()
+
+current_index = PAGES.index(page)
+
+if current_index < len(PAGES) - 1:
+
+    st.write(
+        f"Page {current_index + 1} of {len(PAGES)}"
+    )
+
+    progress = (
+        (current_index + 1) / len(PAGES)
+    )
+
+    st.progress(progress)
+
+    left, right = st.columns([4, 1])
+
+    with right:
+
+        st.button(
+            "Next →",
+            key=f"next_{current_index}",
+            on_click=go_to_next_page,
+            use_container_width=True
+        )
+
+else:
+
+    st.success(
+        "You have reached the final page!"
+    )
+
+    st.write(
+        "Thank you for using KidneyCare AI."
+    )
 
 
 # ==================================================
