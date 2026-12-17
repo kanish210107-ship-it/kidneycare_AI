@@ -2,15 +2,27 @@
 import streamlit as st
 import numpy as np
 import tensorflow as tf
+import sqlite3
+import json
+import io
+import urllib.parse
 
 from PIL import Image
 from huggingface_hub import hf_hub_download
 from collections import Counter
-import urllib.parse
+from datetime import datetime
+from reportlab.lib.pagesizes import A4
+from reportlab.platypus import (
+    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+)
+from reportlab.lib import colors
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.enums import TA_CENTER
+from xml.sax.saxutils import escape
 
 
 # ==================================================
-# PAGE CONFIGURATION
+# PAGE CONFIG
 # ==================================================
 
 st.set_page_config(
@@ -30,6 +42,7 @@ st.markdown("""
 .stApp {
     background-color: #f4f8fc;
     color: #243746;
+    overflow-x: hidden;
 }
 
 h1, h2, h3 {
@@ -47,14 +60,27 @@ p, label, span {
     color: #243746 !important;
 }
 
-[data-testid="stSelectbox"] div {
-    color: #243746 !important;
+[data-testid="stSelectbox"] {
+    width: 100%;
 }
 
 [data-testid="stFileUploader"] {
     background-color: white;
     border-radius: 12px;
     padding: 12px;
+}
+
+[data-testid="stMetricValue"] {
+    font-size: 22px !important;
+    overflow-wrap: anywhere;
+}
+
+[data-testid="stHorizontalBlock"] {
+    flex-wrap: wrap;
+}
+
+[data-testid="stAlert"] {
+    overflow-wrap: anywhere;
 }
 
 .card {
@@ -103,6 +129,130 @@ CLASS_NAMES = [
 
 IMAGE_SIZE = (224, 224)
 
+DB_NAME = "kidneycare.db"
+
+
+# ==================================================
+# DATABASE
+# ==================================================
+
+def get_connection():
+    return sqlite3.connect(DB_NAME)
+
+
+def initialize_database():
+
+    conn = get_connection()
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS predictions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            patient_name TEXT,
+            patient_id TEXT,
+            age INTEGER,
+            gender TEXT,
+            scan_name TEXT,
+            prediction TEXT,
+            model_results TEXT,
+            created_at TEXT,
+            image BLOB
+        )
+    """)
+
+    conn.commit()
+    conn.close()
+
+
+initialize_database()
+
+
+def save_prediction(
+    patient_name,
+    patient_id,
+    age,
+    gender,
+    scan_name,
+    prediction,
+    model_results,
+    image_bytes
+):
+
+    conn = get_connection()
+
+    conn.execute("""
+        INSERT INTO predictions (
+            patient_name,
+            patient_id,
+            age,
+            gender,
+            scan_name,
+            prediction,
+            model_results,
+            created_at,
+            image
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        patient_name,
+        patient_id,
+        age,
+        gender,
+        scan_name,
+        prediction,
+        json.dumps(model_results),
+        datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        image_bytes
+    ))
+
+    conn.commit()
+
+    record_id = conn.execute(
+        "SELECT last_insert_rowid()"
+    ).fetchone()[0]
+
+    conn.close()
+
+    return record_id
+
+
+def get_history():
+
+    conn = get_connection()
+
+    rows = conn.execute("""
+        SELECT
+            id,
+            patient_name,
+            patient_id,
+            age,
+            gender,
+            scan_name,
+            prediction,
+            model_results,
+            created_at
+        FROM predictions
+        ORDER BY id DESC
+    """).fetchall()
+
+    conn.close()
+
+    return rows
+
+
+def get_record(record_id):
+
+    conn = get_connection()
+
+    row = conn.execute("""
+        SELECT *
+        FROM predictions
+        WHERE id = ?
+    """, (record_id,)).fetchone()
+
+    conn.close()
+
+    return row
+
 
 # ==================================================
 # SESSION STATE
@@ -110,21 +260,26 @@ IMAGE_SIZE = (224, 224)
 
 defaults = {
     "patient_name": "",
+    "patient_id": "",
     "age": 1,
     "gender": "Select",
-    "patient_id": "",
     "uploaded_image": None,
+    "uploaded_bytes": None,
+    "scan_name": "",
     "model_results": [],
-    "majority_result": None
+    "majority_result": None,
+    "saved_record_id": None,
+    "chat_messages": []
 }
 
 for key, value in defaults.items():
+
     if key not in st.session_state:
         st.session_state[key] = value
 
 
 # ==================================================
-# LOAD THREE MODELS
+# LOAD MODELS
 # ==================================================
 
 @st.cache_resource
@@ -163,7 +318,10 @@ def predict_models(image):
     image = image.convert("RGB")
     image = image.resize(IMAGE_SIZE)
 
-    image_array = np.array(image).astype("float32")
+    image_array = np.array(
+        image
+    ).astype("float32")
+
     image_array = image_array / 255.0
 
     image_array = np.expand_dims(
@@ -180,25 +338,171 @@ def predict_models(image):
             verbose=0
         )
 
-        prediction = np.array(prediction).flatten()
+        prediction = np.array(
+            prediction
+        ).flatten()
+
+        if len(prediction) != len(CLASS_NAMES):
+            raise ValueError(
+                "Model output does not match the 4 configured classes."
+            )
 
         predicted_index = int(
             np.argmax(prediction)
         )
 
-        predicted_class = CLASS_NAMES[predicted_index]
-
-        raw_score = float(
-            prediction[predicted_index]
-        )
-
         results.append({
             "model": f"Model {index + 1}",
-            "prediction": predicted_class,
-            "score": raw_score
+            "prediction": CLASS_NAMES[predicted_index],
+            "score": float(prediction[predicted_index])
         })
 
     return results
+
+
+# ==================================================
+# PDF REPORT GENERATOR
+# ==================================================
+
+def create_pdf(record):
+
+    buffer = io.BytesIO()
+
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=40,
+        leftMargin=40,
+        topMargin=40,
+        bottomMargin=40
+    )
+
+    styles = getSampleStyleSheet()
+
+    title_style = ParagraphStyle(
+        "CustomTitle",
+        parent=styles["Title"],
+        textColor=colors.HexColor("#087f83"),
+        alignment=TA_CENTER,
+        fontSize=20
+    )
+
+    story = []
+
+    story.append(
+        Paragraph("KidneyCare AI Report", title_style)
+    )
+
+    story.append(Spacer(1, 20))
+
+    story.append(
+        Paragraph(
+            "AI-Assisted Kidney CT Scan Classification Report",
+            styles["Normal"]
+        )
+    )
+
+    story.append(Spacer(1, 20))
+
+    (
+        record_id,
+        patient_name,
+        patient_id,
+        age,
+        gender,
+        scan_name,
+        prediction,
+        model_results,
+        created_at,
+        image
+    ) = record
+
+    patient_data = [
+        ["Patient Details", "Information"],
+        ["Patient Name", escape(str(patient_name or "Not provided"))],
+        ["Patient ID", escape(str(patient_id or "Not provided"))],
+        ["Age", str(age or "Not provided")],
+        ["Gender", escape(str(gender or "Not provided"))],
+        ["Scan Name", escape(str(scan_name or "Not provided"))],
+        ["Date", escape(str(created_at))],
+        ["AI Classification", escape(str(prediction))]
+    ]
+
+    table = Table(
+        patient_data,
+        colWidths=[170, 300]
+    )
+
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0),
+         colors.HexColor("#087f83")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("PADDING", (0, 0), (-1, -1), 9),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE")
+    ]))
+
+    story.append(table)
+
+    story.append(Spacer(1, 20))
+
+    story.append(
+        Paragraph("Individual Model Results", styles["Heading2"])
+    )
+
+    results = json.loads(model_results)
+
+    model_data = [
+        ["Model", "Prediction", "Raw Score"]
+    ]
+
+    for item in results:
+
+        model_data.append([
+            item["model"],
+            item["prediction"],
+            f"{item['score']:.4f}"
+        ])
+
+    model_table = Table(
+        model_data,
+        colWidths=[150, 150, 150]
+    )
+
+    model_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0),
+         colors.HexColor("#087f83")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("PADDING", (0, 0), (-1, -1), 9)
+    ]))
+
+    story.append(model_table)
+
+    story.append(Spacer(1, 20))
+
+    story.append(
+        Paragraph(
+            "Important Medical Disclaimer",
+            styles["Heading2"]
+        )
+    )
+
+    story.append(
+        Paragraph(
+            "This AI-generated classification is not a confirmed "
+            "medical diagnosis. Raw model scores are not necessarily "
+            "calibrated probabilities. Consult a qualified healthcare "
+            "professional for medical evaluation.",
+            styles["Normal"]
+        )
+    )
+
+    doc.build(story)
+
+    buffer.seek(0)
+
+    return buffer.getvalue()
 
 
 # ==================================================
@@ -215,7 +519,7 @@ st.divider()
 
 
 # ==================================================
-# SIDEBAR
+# SIDEBAR NAVIGATION
 # ==================================================
 
 st.sidebar.title("KidneyCare AI")
@@ -229,13 +533,18 @@ page = st.sidebar.radio(
         "Model Analysis",
         "Assessment",
         "Care Guidance",
-        "Hospital Finder"
+        "Hospital Finder",
+        "Prediction History",
+        "PDF Report",
+        "Scan Comparison",
+        "Dashboard Analytics",
+        "KidneyCare Chatbot"
     ]
 )
 
 
 # ==================================================
-# WELCOME PAGE
+# WELCOME
 # ==================================================
 
 if page == "Welcome":
@@ -251,24 +560,26 @@ if page == "Welcome":
     to classify kidney CT scan images using three
     machine learning models.
 
-    <h3>Main Features</h3>
+    <h3>Features</h3>
 
     - Patient Information Management
     - CT Scan Image Upload
     - Three Model Classification
-    - Majority Voting Analysis
-    - Model Agreement and Disagreement Alert
-    - Tamil and English Result Explanation
-    - Assessment Information
-    - General Care Guidance
+    - Majority Voting
+    - Model Agreement Alert
+    - Tamil and English Explanation
+    - Prediction History
+    - PDF Report Generation
+    - Scan Comparison
+    - Dashboard Analytics
+    - KidneyCare Chatbot
     - Hospital Finder
 
     </div>
     """, unsafe_allow_html=True)
 
     st.info(
-        "This application is an educational prototype. "
-        "It is not a replacement for professional medical diagnosis."
+        "Educational prototype only. Not intended for medical diagnosis."
     )
 
 
@@ -287,6 +598,11 @@ elif page == "Patient Details":
             value=st.session_state.patient_name
         )
 
+        patient_id = st.text_input(
+            "Patient ID",
+            value=st.session_state.patient_id
+        )
+
         age = st.number_input(
             "Age",
             min_value=1,
@@ -299,11 +615,6 @@ elif page == "Patient Details":
             ["Select", "Male", "Female", "Other"]
         )
 
-        patient_id = st.text_input(
-            "Patient ID",
-            value=st.session_state.patient_id
-        )
-
         submitted = st.form_submit_button(
             "Save Patient Details"
         )
@@ -311,9 +622,9 @@ elif page == "Patient Details":
         if submitted:
 
             st.session_state.patient_name = name
+            st.session_state.patient_id = patient_id
             st.session_state.age = age
             st.session_state.gender = gender
-            st.session_state.patient_id = patient_id
 
             st.success(
                 "Patient details saved successfully!"
@@ -329,17 +640,23 @@ elif page == "CT Scan Upload":
     st.header("Upload Kidney CT Scan")
 
     uploaded_file = st.file_uploader(
-        "Choose CT Scan Image",
+        "Choose CT scan image",
         type=["jpg", "jpeg", "png"]
     )
 
     if uploaded_file is not None:
 
+        image_bytes = uploaded_file.getvalue()
+
         image = Image.open(
-            uploaded_file
+            io.BytesIO(image_bytes)
         ).convert("RGB")
 
         st.session_state.uploaded_image = image
+
+        st.session_state.uploaded_bytes = image_bytes
+
+        st.session_state.scan_name = uploaded_file.name
 
         st.image(
             image,
@@ -356,7 +673,7 @@ elif page == "CT Scan Upload":
             try:
 
                 with st.spinner(
-                    "Analyzing CT scan using three models..."
+                    "Analyzing using three models..."
                 ):
 
                     results = predict_models(image)
@@ -374,8 +691,21 @@ elif page == "CT Scan Upload":
 
                     st.session_state.majority_result = majority
 
+                    record_id = save_prediction(
+                        st.session_state.patient_name,
+                        st.session_state.patient_id,
+                        st.session_state.age,
+                        st.session_state.gender,
+                        uploaded_file.name,
+                        majority,
+                        results,
+                        image_bytes
+                    )
+
+                    st.session_state.saved_record_id = record_id
+
                 st.success(
-                    "Analysis completed successfully!"
+                    "Analysis completed and history saved!"
                 )
 
                 st.rerun()
@@ -383,7 +713,7 @@ elif page == "CT Scan Upload":
             except Exception as e:
 
                 st.error(
-                    "Model prediction failed."
+                    "Analysis failed."
                 )
 
                 st.exception(e)
@@ -405,37 +735,33 @@ elif page == "Model Analysis":
 
     else:
 
-        st.subheader("Individual Model Predictions")
-
-        for result in st.session_state.model_results:
+        for item in st.session_state.model_results:
 
             st.markdown(
                 f"""
                 <div class="card">
 
-                <h3>{result['model']}</h3>
+                <h3>{item['model']}</h3>
 
-                <h2>{result['prediction']}</h2>
+                <h2>{item['prediction']}</h2>
 
-                Raw Model Score: {result['score']:.4f}
+                Raw Model Score: {item['score']:.4f}
 
                 </div>
                 """,
                 unsafe_allow_html=True
             )
 
-        # MAJORITY VOTING
-
         predictions = [
             item["prediction"]
             for item in st.session_state.model_results
         ]
 
-        counts = Counter(predictions)
-
         majority = st.session_state.majority_result
 
-        agreement_count = counts[majority]
+        agreement = Counter(
+            predictions
+        )[majority]
 
         st.subheader("Majority Voting Result")
 
@@ -444,33 +770,29 @@ elif page == "Model Analysis":
         )
 
         st.write(
-            f"Model Agreement: {agreement_count}/3 models"
+            f"Model Agreement: {agreement}/3"
         )
-
-        # AGREEMENT / DISAGREEMENT ALERT
 
         if len(set(predictions)) == 1:
 
             st.success(
-                "All three models agree on the same classification."
+                "All three models agree."
             )
 
         else:
 
             st.warning(
                 "Model disagreement detected. "
-                "The predictions are not fully consistent. "
-                "Further medical review is required."
+                "Further medical review is recommended."
             )
 
         st.caption(
-            "Raw model scores are not necessarily calibrated "
-            "clinical probabilities or model accuracy."
+            "Raw scores are not necessarily calibrated clinical probabilities."
         )
 
 
 # ==================================================
-# ASSESSMENT WITH TAMIL + ENGLISH
+# ASSESSMENT
 # ==================================================
 
 elif page == "Assessment":
@@ -487,39 +809,33 @@ elif page == "Assessment":
 
         result = st.session_state.majority_result
 
-        # LANGUAGE SELECTION
-
         language = st.selectbox(
-            "Choose Explanation Language",
+            "Choose Language",
             ["English", "தமிழ்"]
         )
 
-        st.subheader("AI Classification Result")
-
         st.success(
-            f"Prediction: {result}"
+            f"AI Classification: {result}"
         )
-
-        # BILINGUAL EXPLANATIONS
 
         explanations = {
 
             "English": {
 
                 "Cyst":
-                "A cyst is a fluid-filled sac. "
+                "The model detected a pattern classified as Cyst. "
                 "Consult a doctor for proper evaluation.",
 
                 "Normal":
-                "The model classified the uploaded scan as normal. "
+                "The model classified the scan as Normal. "
                 "This does not rule out every medical condition.",
 
                 "Stone":
-                "The model detected a pattern classified as a kidney stone. "
+                "The model detected a pattern classified as Stone. "
                 "Medical evaluation is needed to confirm it.",
 
                 "Tumor":
-                "The model detected a pattern classified as a tumor. "
+                "The model detected a pattern classified as Tumor. "
                 "Consult a specialist for further examination."
 
             },
@@ -527,28 +843,23 @@ elif page == "Assessment":
             "தமிழ்": {
 
                 "Cyst":
-                "சிறுநீரகத்தில் திரவம் நிறைந்த பை போன்ற அமைப்பு "
-                "இருக்கலாம் என்று மாடல் கணித்துள்ளது. "
-                "மருத்துவரிடம் பரிசோதனை செய்துகொள்ளவும்.",
+                "சிறுநீரக நீர்க்கட்டி போன்ற அமைப்பை மாடல் "
+                "கண்டறிந்துள்ளது. மருத்துவரை அணுகவும்.",
 
                 "Normal":
-                "பதிவேற்றிய ஸ்கேன் சாதாரணமானது என்று மாடல் "
-                "கணித்துள்ளது. இருப்பினும் அனைத்து நோய்களையும் "
-                "இது நிராகரிக்காது.",
+                "ஸ்கேன் சாதாரணமானது என்று மாடல் கணித்துள்ளது. "
+                "இது அனைத்து நோய்களையும் நிராகரிக்காது.",
 
                 "Stone":
-                "சிறுநீரகக் கல் இருக்கலாம் என்று மாடல் கணித்துள்ளது. "
-                "மருத்துவரின் பரிசோதனை மூலம் உறுதிப்படுத்த வேண்டும்.",
+                "சிறுநீரகக் கல் போன்ற அமைப்பை மாடல் "
+                "கண்டறிந்துள்ளது. மருத்துவரிடம் பரிசோதனை செய்யவும்.",
 
                 "Tumor":
-                "கட்டி போன்ற அமைப்பு இருக்கலாம் என்று மாடல் "
-                "கணித்துள்ளது. மேலதிக பரிசோதனைக்காக "
-                "நிபுணரை அணுகவும்."
+                "கட்டி போன்ற அமைப்பை மாடல் கண்டறிந்துள்ளது. "
+                "மேலதிக பரிசோதனைக்காக நிபுணரை அணுகவும்."
 
             }
         }
-
-        # RESULT EXPLANATION
 
         st.subheader("Result Explanation")
 
@@ -556,60 +867,7 @@ elif page == "Assessment":
             explanations[language][result]
         )
 
-        # ASSESSMENT DETAILS
-
-        st.subheader("Clinical Assessment")
-
-        col1, col2, col3 = st.columns(3)
-
-        with col1:
-
-            st.metric(
-                "Lesion Size",
-                "Not determined"
-            )
-
-        with col2:
-
-            st.metric(
-                "Kidney Side",
-                "Not determined"
-            )
-
-        with col3:
-
-            st.metric(
-                "Clinical Stage",
-                "Not determined"
-            )
-
         st.caption(
-            "These details are not available from the current "
-            "classification models."
-        )
-
-        # GENERAL GUIDANCE
-
-        if language == "English":
-
-            st.subheader("General Guidance")
-
-            st.write(
-                "Please consult a qualified healthcare professional "
-                "to confirm the result and discuss further evaluation."
-            )
-
-        else:
-
-            st.subheader("பொதுவான வழிகாட்டுதல்")
-
-            st.write(
-                "இந்த முடிவை உறுதிப்படுத்தவும், அடுத்தகட்ட "
-                "பரிசோதனைகள் பற்றி அறியவும் தகுதியான "
-                "மருத்துவரை அணுகவும்."
-            )
-
-        st.warning(
             "AI prediction is not a confirmed medical diagnosis."
         )
 
@@ -625,8 +883,6 @@ elif page == "Care Guidance":
     st.markdown("""
     <div class="card">
 
-    <h3>Healthy Kidney Habits</h3>
-
     - Maintain adequate hydration as advised by your doctor.
     - Follow a balanced and healthy diet.
     - Monitor blood pressure and blood sugar.
@@ -638,8 +894,7 @@ elif page == "Care Guidance":
     """, unsafe_allow_html=True)
 
     st.warning(
-        "Treatment depends on the confirmed diagnosis "
-        "and individual medical condition."
+        "Treatment decisions should be made with a qualified healthcare professional."
     )
 
 
@@ -650,10 +905,6 @@ elif page == "Care Guidance":
 elif page == "Hospital Finder":
 
     st.header("Hospital Finder")
-
-    st.write(
-        "Find hospitals and kidney specialists near your location."
-    )
 
     location = st.text_input(
         "Enter City / Area / Pincode"
@@ -667,13 +918,13 @@ elif page == "Hospital Finder":
                 "kidney hospital nephrology near " + location
             )
 
-            maps_url = (
+            url = (
                 "https://www.google.com/maps/search/"
                 "?api=1&query=" + query
             )
 
             st.markdown(
-                f"[Find Hospitals Near {location}]({maps_url})"
+                f"[Find Hospitals Near {location}]({url})"
             )
 
         else:
@@ -681,6 +932,418 @@ elif page == "Hospital Finder":
             st.warning(
                 "Please enter your location."
             )
+
+
+# ==================================================
+# PREDICTION HISTORY
+# ==================================================
+
+elif page == "Prediction History":
+
+    st.header("Prediction History")
+
+    history = get_history()
+
+    if not history:
+
+        st.info(
+            "No prediction history available."
+        )
+
+    else:
+
+        st.write(
+            f"Total Records: {len(history)}"
+        )
+
+        for row in history:
+
+            (
+                record_id,
+                patient_name,
+                patient_id,
+                age,
+                gender,
+                scan_name,
+                prediction,
+                model_results,
+                created_at
+            ) = row
+
+            with st.expander(
+                f"Record #{record_id} - {prediction} - {created_at}"
+            ):
+
+                st.write(
+                    f"Patient Name: {patient_name or 'Not provided'}"
+                )
+
+                st.write(
+                    f"Patient ID: {patient_id or 'Not provided'}"
+                )
+
+                st.write(
+                    f"Age: {age}"
+                )
+
+                st.write(
+                    f"Gender: {gender}"
+                )
+
+                st.write(
+                    f"Scan: {scan_name}"
+                )
+
+                st.write(
+                    f"Prediction: {prediction}"
+                )
+
+                if st.button(
+                    "Load This Record",
+                    key=f"load_{record_id}"
+                ):
+
+                    st.session_state.saved_record_id = record_id
+
+                    st.success(
+                        "Record selected for report and comparison."
+                    )
+
+                    st.rerun()
+
+
+# ==================================================
+# PDF REPORT
+# ==================================================
+
+elif page == "PDF Report":
+
+    st.header("Download PDF Report")
+
+    history = get_history()
+
+    if not history:
+
+        st.warning(
+            "No saved prediction records available."
+        )
+
+    else:
+
+        record_options = {
+            f"#{row[0]} - {row[6]} - {row[8]}": row[0]
+            for row in history
+        }
+
+        selected = st.selectbox(
+            "Select Prediction Record",
+            list(record_options.keys())
+        )
+
+        if st.button("Generate PDF Report"):
+
+            record_id = record_options[selected]
+
+            record = get_record(record_id)
+
+            if record:
+
+                pdf_bytes = create_pdf(record)
+
+                st.download_button(
+                    label="Download PDF",
+                    data=pdf_bytes,
+                    file_name=f"KidneyCare_Report_{record_id}.pdf",
+                    mime="application/pdf"
+                )
+
+
+# ==================================================
+# SCAN COMPARISON
+# ==================================================
+
+elif page == "Scan Comparison":
+
+    st.header("Scan Comparison")
+
+    history = get_history()
+
+    if not history:
+
+        st.warning(
+            "No saved scan records available."
+        )
+
+    elif st.session_state.saved_record_id is None:
+
+        st.info(
+            "Upload and analyze a scan first, or select a record from Prediction History."
+        )
+
+    else:
+
+        current_id = st.session_state.saved_record_id
+
+        current_record = get_record(current_id)
+
+        if current_record is None:
+
+            st.warning(
+                "Selected record could not be found."
+            )
+
+        else:
+
+            older_records = [
+                row for row in history
+                if row[0] != current_id
+            ]
+
+            if not older_records:
+
+                st.info(
+                    "At least two saved scan records are needed for comparison."
+                )
+
+            else:
+
+                choices = {
+                    f"#{row[0]} - {row[6]} - {row[8]}": row[0]
+                    for row in older_records
+                }
+
+                selected = st.selectbox(
+                    "Select Previous Scan",
+                    list(choices.keys())
+                )
+
+                previous_record = get_record(
+                    choices[selected]
+                )
+
+                col1, col2 = st.columns(2)
+
+                with col1:
+
+                    st.subheader("Previous Scan")
+
+                    if previous_record[9]:
+
+                        st.image(
+                            Image.open(
+                                io.BytesIO(previous_record[9])
+                            ),
+                            use_container_width=True
+                        )
+
+                    st.write(
+                        f"Prediction: {previous_record[6]}"
+                    )
+
+                    st.caption(
+                        previous_record[8]
+                    )
+
+                with col2:
+
+                    st.subheader("Selected Scan")
+
+                    if current_record[9]:
+
+                        st.image(
+                            Image.open(
+                                io.BytesIO(current_record[9])
+                            ),
+                            use_container_width=True
+                        )
+
+                    st.write(
+                        f"Prediction: {current_record[6]}"
+                    )
+
+                    st.caption(
+                        current_record[8]
+                    )
+
+                if previous_record[6] == current_record[6]:
+
+                    st.success(
+                        "Both records have the same model classification."
+                    )
+
+                else:
+
+                    st.warning(
+                        "The model classifications are different. "
+                        "This does not by itself establish disease progression."
+                    )
+
+
+# ==================================================
+# DASHBOARD ANALYTICS
+# ==================================================
+
+elif page == "Dashboard Analytics":
+
+    st.header("Dashboard Analytics")
+
+    history = get_history()
+
+    if not history:
+
+        st.info(
+            "Analyze scans to view dashboard analytics."
+        )
+
+    else:
+
+        total = len(history)
+
+        predictions = [
+            row[6] for row in history
+        ]
+
+        counts = Counter(predictions)
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+
+            st.metric(
+                "Total Scans",
+                total
+            )
+
+        with c2:
+
+            st.metric(
+                "Unique Classifications",
+                len(counts)
+            )
+
+        st.subheader("Classification Distribution")
+
+        chart_data = {
+            "Classification": list(CLASS_NAMES),
+            "Number of Scans": [
+                counts.get(name, 0)
+                for name in CLASS_NAMES
+            ]
+        }
+
+        st.bar_chart(
+            chart_data,
+            x="Classification",
+            y="Number of Scans"
+        )
+
+        st.subheader("Recent Predictions")
+
+        for row in history[:5]:
+
+            st.write(
+                f"Record #{row[0]} | {row[6]} | {row[8]}"
+            )
+
+        st.caption(
+            "These are application prediction counts, not clinical prevalence statistics."
+        )
+
+
+# ==================================================
+# KIDNEYCARE CHATBOT
+# ==================================================
+
+elif page == "KidneyCare Chatbot":
+
+    st.header("KidneyCare Chatbot")
+
+    st.write(
+        "Ask general questions about kidney health."
+    )
+
+    faq = {
+
+        "what is kidney":
+        "Kidneys are two organs that filter waste and extra fluid from the blood.",
+
+        "kidney function":
+        "Kidneys help remove waste, balance fluids and electrolytes, and support blood pressure regulation.",
+
+        "kidney stone":
+        "Kidney stones are hard deposits that form in the kidneys. Their management depends on size, location, symptoms, and clinical findings.",
+
+        "kidney cyst":
+        "A kidney cyst is a fluid-filled sac in or on the kidney. A healthcare professional can evaluate its features.",
+
+        "kidney tumor":
+        "A kidney tumor is an abnormal growth. Further imaging and specialist evaluation are needed to determine what it is.",
+
+        "symptoms":
+        "Possible kidney-related symptoms include pain, blood in urine, swelling, and changes in urination. Symptoms require medical evaluation.",
+
+        "water":
+        "Hydration needs vary by person. Follow your healthcare professional's advice, especially if you have kidney or heart conditions.",
+
+        "doctor":
+        "A nephrologist specializes in kidney health. A urologist also evaluates many kidney stone and urinary tract conditions."
+    }
+
+    user_question = st.text_input(
+        "Enter your question"
+    )
+
+    if st.button("Send Message"):
+
+        if user_question.strip():
+
+            question = user_question.lower()
+
+            answer = None
+
+            for keyword, response in faq.items():
+
+                if keyword in question:
+
+                    answer = response
+                    break
+
+            if answer is None:
+
+                answer = (
+                    "I can answer general kidney health questions "
+                    "about kidney function, stones, cysts, tumors, "
+                    "symptoms, hydration, and specialists. "
+                    "For personal medical advice, please consult a doctor."
+                )
+
+            st.session_state.chat_messages.append(
+                ("You", user_question)
+            )
+
+            st.session_state.chat_messages.append(
+                ("KidneyCare AI", answer)
+            )
+
+    for speaker, message in st.session_state.chat_messages:
+
+        if speaker == "You":
+
+            st.markdown(
+                f"**You:** {message}"
+            )
+
+        else:
+
+            st.info(
+                f"**KidneyCare AI:** {message}"
+            )
+
+    if st.button("Clear Chat"):
+
+        st.session_state.chat_messages = []
+
+        st.rerun()
 
 
 # ==================================================
