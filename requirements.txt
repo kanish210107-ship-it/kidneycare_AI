@@ -1,7 +1,9 @@
 
 streamlit==1.41.1
 tensorflow==2.15.1
-numpy==1.26.4
+numpy<2
 pandas
 Pillow
-huggingface-hub
+huggingface_hub
+h5py
+
